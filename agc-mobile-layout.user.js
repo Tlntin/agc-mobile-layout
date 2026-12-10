@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.5
-// @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
+// @version      0.13.6
+// @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/contentmp/VersionManagement/*
@@ -91,6 +91,75 @@
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 8px;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs {
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header .el-tabs__nav {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        transform: none !important;
+        transition: none;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header .el-tabs__nav-wrap {
+        padding: 0;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header
+        :is(.el-tabs__nav-prev, .el-tabs__nav-next, .el-tabs__active-bar),
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header .el-tabs__item::before,
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header .el-tabs__item::after {
+        display: none;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header .el-tabs__item {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-width: 0;
+        min-height: 40px;
+        height: auto;
+        padding: 6px 8px !important;
+        white-space: normal;
+        text-align: center;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-container > .el-tabs > .el-tabs__header .el-tabs__item.is-active {
+        box-shadow: inset 0 -2px 0 var(--el-color-primary, #007dff);
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .distribute-form.el-form-item {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        margin-bottom: 16px;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .distribute-form > .el-form-item__label {
+        justify-content: flex-start;
+        width: auto !important;
+        height: auto;
+        padding: 0;
+        text-align: start;
+        line-height: 1.4;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .distribute-form > .el-form-item__content {
+        gap: 4px 8px;
+        min-width: 0;
+        margin-inline-start: 0 !important;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content :is(.input-width, .appInfo-max-width-form, .device-type-edit-content) {
+        min-width: 0;
+        max-width: 100%;
       }
 
       [data-agc-mobile-page="test-list"] .main-container .collapse-title {
@@ -1962,6 +2031,11 @@
         return;
       }
 
+      if (route === '/appbasicdetail' || contentDocument.querySelector('.app-detail-container')) {
+        html.setAttribute('data-agc-mobile-page', 'app-basic');
+        return;
+      }
+
       if (route === '/distribute/appinfo/harmony') {
         html.setAttribute('data-agc-mobile-page', 'app-info');
         return;
@@ -2293,7 +2367,9 @@
       setMenuOpen(false);
     }
 
-    const isAppDetail = /^#\/app(?:[/?]|$)/i.test(route);
+    const appLayout = phone.matches
+      ? document.querySelector('#app .analysis-detail > .main:has(> .left-menu-wrap):has(> .right)')
+      : null;
     const developerLayout = phone.matches && /^#\/home(?:[/?]|$)/i.test(route)
       ? document.querySelector('#app .common-page-wrapper > .main')
       : null;
@@ -2303,9 +2379,7 @@
       !!developerLayout?.querySelector(':scope > .right app-my-earning') ||
       Array.from(developerLayout?.querySelectorAll('.left-menu-wrap .el-menu-item.is-active') ?? [])
         .some(item => /^(收益结算|revenue settlement|earnings settlement)$/i.test(item.textContent.trim()));
-    const nextLayout = isAppDetail && phone.matches
-      ? document.querySelector('#app .analysis-detail > .main')
-      : dashboard || isSettlement ? developerLayout : null;
+    const nextLayout = appLayout ?? (dashboard || isSettlement ? developerLayout : null);
     const nextMenu = nextLayout?.querySelector(':scope > .left-menu-wrap');
     const nextTopBar = phone.matches ? document.querySelector('#app .base-header-is-auth > .base-header-wrapper-new') : null;
     if (nextTopBar !== topBar) {
@@ -2321,7 +2395,7 @@
     syncContentFrame(nextLayout?.querySelector('iframe#mainIframeView'));
     if (settlementFrame && settlementFrame !== previousSettlementFrame) installCurrentContentFrame();
     if (dashboard || (isSettlement && !contentFrame) ||
-      (!contentFrame && nextLayout?.querySelector(':scope > .right ' + chartSelector))) {
+      (!contentFrame && appLayout?.querySelector('.app-detail-container, ' + chartSelector))) {
       installContentLayout(document);
     }
 
