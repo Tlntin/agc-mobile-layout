@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.7
+// @version      0.13.8
 // @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -794,15 +794,35 @@
         flex-wrap: wrap;
       }
 
-      /* The site's infinite scroll listens on the table's own scrollbar. */
-      [data-agc-mobile-page="developer-home"] #app .overall-app-publish .table-wrapper {
-        height: 360px;
-        height: clamp(280px, 52dvh, 440px);
+      [data-agc-mobile-page="developer-home"] #app [data-agc-app-flow] {
+        height: auto;
+        border: 0;
+        overflow: visible;
       }
 
-      [data-agc-mobile-page="developer-home"] #app .overall-app-publish .app-publish-table,
-      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] {
-        height: 100% !important;
+      [data-agc-mobile-page="developer-home"] #app [data-agc-app-flow]
+        :is(.app-publish-table, .el-table, .el-table__inner-wrapper, .el-table__body-wrapper, .el-scrollbar, .el-scrollbar__wrap) {
+        height: auto !important;
+        max-height: none !important;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app [data-agc-app-flow] .el-scrollbar__wrap {
+        position: relative;
+        overflow: hidden;
+        scroll-behavior: auto;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app [data-agc-app-flow] .el-scrollbar__bar {
+        display: none;
+      }
+
+      /* Supply a scroll range to the native loader without changing the list height. */
+      [data-agc-mobile-page="developer-home"] #app [data-agc-app-flow] .el-scrollbar__wrap[data-agc-app-load]::after {
+        content: "";
+        position: absolute;
+        inset: 100% auto auto 0;
+        width: 1px;
+        height: var(--agc-app-load-offset);
       }
 
       [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__body td.el-table__cell {
@@ -1754,6 +1774,64 @@
       }
     }
 
+    let appListEnd;
+    let appListVisible = false;
+    let lastAppPage;
+    const appLoadOffsets = new WeakMap();
+    const appListObserver = new contentWindow.IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target !== appListEnd) continue;
+        appListVisible = entry.isIntersecting;
+        if (!appListVisible) lastAppPage = undefined;
+      }
+      loadVisibleAppPage();
+    });
+
+    function loadVisibleAppPage() {
+      if (!appListVisible || !contentMobile.matches || !appListEnd.isConnected ||
+        appListEnd.querySelector('.scroll-loading-indicator')) return;
+      const table = appListEnd.closest('.el-table');
+      if (table.querySelector('.el-loading-mask')?.getClientRects().length) return;
+      const rows = table.querySelector('.el-table__body tbody')?.rows;
+      const last = rows?.[rows.length - 1];
+      if (!last) return;
+
+      const app = last.querySelector('.app-name-link');
+      const page = JSON.stringify([rows.length, app?.getAttribute('href'), last.cells[0]?.textContent.trim()]);
+      if (page === lastAppPage) return;
+      lastAppPage = page;
+
+      const scroller = appListEnd.closest('.el-scrollbar__wrap');
+      // AGC only loads the next page when its own scrollbar reports a larger offset.
+      const offset = Math.max(scroller.scrollHeight, (appLoadOffsets.get(scroller) ?? 0) + 2);
+      appLoadOffsets.set(scroller, offset);
+      scroller.style.setProperty('--agc-app-load-offset', offset + 'px');
+      scroller.setAttribute('data-agc-app-load', '');
+      try {
+        scroller.scrollTop = offset;
+        scroller.dispatchEvent(new contentWindow.Event('scroll'));
+      } finally {
+        scroller.scrollTop = 0;
+        scroller.removeAttribute('data-agc-app-load');
+        scroller.style.removeProperty('--agc-app-load-offset');
+      }
+    }
+
+    function syncDeveloperAppFlow(nextEnd) {
+      if (nextEnd !== appListEnd) {
+        appListObserver.disconnect();
+        appListEnd?.closest('.table-wrapper')?.removeAttribute('data-agc-app-flow');
+        appListEnd = nextEnd;
+        appListVisible = false;
+        lastAppPage = undefined;
+        if (appListEnd) {
+          appListEnd.closest('.table-wrapper').setAttribute('data-agc-app-flow', '');
+          appListObserver.observe(appListEnd);
+        }
+      }
+      loadVisibleAppPage();
+    }
+
     function prepareCards(page) {
       if (!contentMobile.matches) return;
 
@@ -2066,6 +2144,8 @@
 
     function syncContentRoute() {
       const route = contentWindow.location.hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, '').toLowerCase();
+      const dashboard = /^\/home(?:\/|$)/i.test(route) && contentDocument.querySelector(developerDashboard);
+      if (!dashboard || !contentMobile.matches) syncDeveloperAppFlow(null);
 
       if (route === '/distribute/apptest/versionlist') {
         html.setAttribute('data-agc-mobile-page', 'test-list');
@@ -2108,9 +2188,11 @@
         return;
       }
 
-      if (/^\/home(?:\/|$)/i.test(route) && contentDocument.querySelector(developerDashboard)) {
+      if (dashboard) {
         html.setAttribute('data-agc-mobile-page', 'developer-home');
-        prepareCards('developer-home');
+        const end = prepareCards('developer-home') ? dashboard.querySelector(
+          '.overall-app-publish .table-wrapper .el-table[data-agc-card-table] .el-scrollbar__wrap .scroll-loading-area') : null;
+        syncDeveloperAppFlow(end);
         return;
       }
 
