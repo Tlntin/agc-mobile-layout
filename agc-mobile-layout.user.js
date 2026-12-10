@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.9
+// @version      0.13.10
 // @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -2579,11 +2579,47 @@
       position: absolute;
       z-index: 2;
       inset: 48px auto 0 0;
-      width: min(288px, 90vw) !important;
+      box-sizing: border-box;
+      width: min(420px, calc(100% - 24px)) !important;
       height: auto !important;
       display: flex !important;
       background: #fff;
       box-shadow: 4px 0 16px rgb(0 0 0 / 16%);
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap :is(.el-menu, .el-sub-menu__title) {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap .el-sub-menu__title {
+      padding-inline-end: 44px;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap .el-sub-menu__title > span {
+      max-width: 100%;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap .el-sub-menu__title :is(.el-icon-arrow-right, .el-sub-menu__icon-arrow) {
+      right: auto !important;
+      inset-inline-end: 20px !important;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap .base-menu-item__first-sub > .el-sub-menu__title::after {
+      width: calc(100% - 48px);
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap .app-dropdown-box .app-dropdown {
+      max-width: none;
+      min-width: 0;
+      padding-inline-end: 16px;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap .app-dropdown-box .info-box {
+      flex: 1;
+      width: auto;
+      min-width: 0;
     }
   `);
 
