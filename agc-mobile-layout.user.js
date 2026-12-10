@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.6
+// @version      0.13.7
 // @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -160,6 +160,60 @@
       [data-agc-mobile-page="app-basic"] .app-detail-content :is(.input-width, .appInfo-max-width-form, .device-type-edit-content) {
         min-width: 0;
         max-width: 100%;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details,
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details > .section {
+        padding-inline: 0;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details .row:has(> .align-right) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details .row > .align-right {
+        justify-content: flex-start;
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        text-align: start;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details .row > div:not(.align-right) {
+        min-width: 0 !important;
+        max-width: 100%;
+        padding-inline-start: 0 !important;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details :is(.left-row, .flex-center, .row) {
+        flex-wrap: wrap;
+        height: auto;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details :is(.ellipsis, .item-box) {
+        max-width: 100%;
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details :is(.el-input, .tag-input, .download-config-file) {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details .download-config-file > span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="app-basic"] .app-detail-content .overview-details .download-key-switch {
+        margin-inline-start: 8px;
       }
 
       [data-agc-mobile-page="test-list"] .main-container .collapse-title {
@@ -2229,10 +2283,85 @@
       min-height: 0;
     }
 
+    #app .base-header-wrapper-new:has(> .agc-mobile-shell-toolbar) {
+      position: relative;
+    }
+
+    .agc-mobile-shell-toolbar {
+      display: flex;
+      flex: 1 0 100%;
+      order: 2;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    #app .base-header-wrapper-new > .left[data-agc-mobile-mode-list] {
+      position: absolute;
+      z-index: 5;
+      inset: 100% 8px auto auto;
+      flex-direction: column;
+      width: max-content;
+      max-width: calc(100% - 16px);
+      height: auto;
+      padding: 4px;
+      border: 1px solid #d8e4f1;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgb(0 0 0 / 16%);
+    }
+
+    #app .base-header-wrapper-new > .left[data-agc-mobile-mode-list]:not([data-agc-mobile-mode-open]) {
+      display: none;
+    }
+
+    #app .base-header-wrapper-new > .left[data-agc-mobile-mode-list] > a {
+      flex: 0 0 auto;
+      justify-content: flex-start;
+      padding-inline: 12px;
+    }
+
+    .agc-mobile-mode-toggle {
+      min-width: 0;
+      max-width: 65%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .agc-mobile-mode-toggle::after {
+      content: "";
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-inline-start: 9px;
+      margin-block-end: 3px;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: rotate(45deg);
+    }
+
+    .agc-mobile-mode-toggle[aria-expanded="true"]::after {
+      margin-block-end: 0;
+      transform: rotate(225deg);
+    }
+
+    #app .base-header-wrapper-new:has(.search-wrap:is(.open, .closing)) .agc-mobile-mode-toggle {
+      visibility: hidden;
+    }
+
     .agc-mobile-nav-toggle {
       position: absolute;
       inset: 4px auto auto 8px;
       z-index: 3;
+    }
+
+    .agc-mobile-shell-toolbar .agc-mobile-nav-toggle {
+      position: static;
+      flex-shrink: 0;
+    }
+
+    .agc-mobile-nav-toggle, .agc-mobile-mode-toggle {
       min-height: 40px;
       padding: 0 14px;
       color: #0957aa;
@@ -2255,6 +2384,14 @@
       padding-top: 48px;
       max-height: calc(100vh - var(--agc-mobile-content-top, 0px));
       max-height: calc(100dvh - var(--agc-mobile-content-top, 0px));
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-docked] > .right {
+      padding-top: 0;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-docked][data-agc-mobile-nav-open] > .left-menu-wrap {
+      inset-block-start: 0;
     }
 
     [data-agc-mobile-shell] .base-footer {
@@ -2301,6 +2438,14 @@
   toggle.className = 'agc-mobile-nav-toggle';
   toggle.setAttribute('aria-controls', 'agc-mobile-app-navigation');
 
+  const toolbar = document.createElement('div');
+  toolbar.className = 'agc-mobile-shell-toolbar';
+  const modeToggle = document.createElement('button');
+  modeToggle.type = 'button';
+  modeToggle.className = 'agc-mobile-mode-toggle';
+  modeToggle.setAttribute('aria-expanded', 'false');
+  toolbar.append(modeToggle);
+
   let topBar;
   const topBarObserver = new ResizeObserver(() => updateHeaderSpace(layout));
 
@@ -2308,12 +2453,45 @@
   let contentFrame;
   let settlementFrame;
   let menu;
+  let modeList;
   let lastRoute;
   let queued = false;
+
+  function setModeOpen(open) {
+    if (!modeList) return;
+
+    modeList.toggleAttribute('data-agc-mobile-mode-open', open);
+    modeToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function updateModeLabel() {
+    const active = modeList?.querySelector(':scope > a.active-style > span');
+    const label = active?.textContent.trim() || '????';
+    if (modeToggle.textContent !== label) modeToggle.textContent = label;
+  }
+
+  const modeObserver = new MutationObserver(updateModeLabel);
+  function syncModeList(nextList) {
+    if (modeList === nextList) return;
+
+    setModeOpen(false);
+    modeObserver.disconnect();
+    modeList?.removeAttribute('data-agc-mobile-mode-list');
+    if (modeList?.id === 'agc-mobile-mode-list') modeList.removeAttribute('id');
+    modeList = nextList;
+    if (!modeList) return;
+
+    if (!modeList.id) modeList.id = 'agc-mobile-mode-list';
+    modeList.setAttribute('data-agc-mobile-mode-list', '');
+    modeToggle.setAttribute('aria-controls', modeList.id);
+    modeObserver.observe(modeList, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    updateModeLabel();
+  }
 
   function setMenuOpen(open) {
     if (!layout) return;
 
+    if (open) setModeOpen(false);
     layout.toggleAttribute('data-agc-mobile-nav-open', open);
     toggle.setAttribute('aria-expanded', String(open));
     const label = layout.parentElement?.matches('.common-page-wrapper') ? '开发者导航' : '应用导航';
@@ -2324,8 +2502,23 @@
     setMenuOpen(!layout.hasAttribute('data-agc-mobile-nav-open'));
   });
 
+  modeToggle.addEventListener('click', () => {
+    const open = !modeList?.hasAttribute('data-agc-mobile-mode-open');
+    if (open) setMenuOpen(false);
+    setModeOpen(open);
+  });
+
+  document.addEventListener('click', (event) => {
+    if (modeList && !modeToggle.contains(event.target) &&
+      (!modeList.contains(event.target) || event.target.closest?.('a'))) setModeOpen(false);
+  });
+
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && layout?.hasAttribute('data-agc-mobile-nav-open')) {
+    if (event.key !== 'Escape') return;
+    if (modeList?.hasAttribute('data-agc-mobile-mode-open')) {
+      setModeOpen(false);
+      modeToggle.focus();
+    } else if (layout?.hasAttribute('data-agc-mobile-nav-open')) {
       setMenuOpen(false);
       toggle.focus();
     }
@@ -2365,6 +2558,7 @@
     if (route !== lastRoute) {
       lastRoute = route;
       setMenuOpen(false);
+      setModeOpen(false);
     }
 
     const appLayout = phone.matches
@@ -2387,8 +2581,6 @@
       topBar = nextTopBar;
       if (topBar) topBarObserver.observe(topBar);
     }
-    updateHeaderSpace(nextLayout);
-
     // Some userscript managers only run in the top-level console document.
     const previousSettlementFrame = settlementFrame;
     settlementFrame = isSettlement ? developerFrame : null;
@@ -2399,22 +2591,36 @@
       installContentLayout(document);
     }
 
-    if (nextLayout === layout && nextMenu === menu && (!layout || toggle.parentNode === layout)) return;
+    if (nextLayout !== layout || nextMenu !== menu) {
+      layout?.removeAttribute('data-agc-mobile-shell');
+      layout?.removeAttribute('data-agc-mobile-nav-open');
+      layout?.removeAttribute('data-agc-mobile-nav-docked');
+      if (menu?.id === 'agc-mobile-app-navigation') menu.removeAttribute('id');
 
-    toggle.remove();
-    layout?.removeAttribute('data-agc-mobile-shell');
-    layout?.removeAttribute('data-agc-mobile-nav-open');
-    if (menu?.id === 'agc-mobile-app-navigation') menu.removeAttribute('id');
+      layout = nextMenu ? nextLayout : null;
+      menu = nextMenu;
+      if (layout) {
+        if (!menu.id) menu.id = 'agc-mobile-app-navigation';
+        toggle.setAttribute('aria-controls', menu.id);
+        setMenuOpen(false);
+        layout.setAttribute('data-agc-mobile-shell', '');
+      }
+    }
 
-    layout = nextMenu ? nextLayout : null;
-    menu = nextMenu;
-    if (!layout) return;
-
-    if (!menu.id) menu.id = 'agc-mobile-app-navigation';
-    toggle.setAttribute('aria-controls', menu.id);
-    setMenuOpen(false);
-    layout.setAttribute('data-agc-mobile-shell', '');
-    layout.prepend(toggle);
+    syncModeList(layout ? topBar?.querySelector(':scope > .left:has(> a[href])') : null);
+    if (layout) {
+      layout.toggleAttribute('data-agc-mobile-nav-docked', !!modeList);
+      const target = modeList ? toolbar : layout;
+      if (toggle.parentElement !== target) target.prepend(toggle);
+    } else {
+      toggle.remove();
+    }
+    if (modeList) {
+      if (toolbar.parentElement !== topBar) topBar.append(toolbar);
+    } else {
+      toolbar.remove();
+    }
+    updateHeaderSpace(layout);
   }
 
   function scheduleNavigation() {
