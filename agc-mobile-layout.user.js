@@ -1,0 +1,2361 @@
+// ==UserScript==
+// @name         华为 AGC 移动端布局
+// @namespace    agc-mobile-layout
+// @version      0.13.5
+// @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
+// @match        https://developer.huawei.com/consumer/cn/hdc-console*
+// @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
+// @match        https://developer.huawei.com/consumer/cn/service/josp/contentmp/VersionManagement/*
+// @match        https://developer.huawei.com/consumer/cn/verified/*
+// @match        https://developer.huawei.com/consumer/cn/console/*
+// @run-at       document-end
+// @grant        GM_addStyle
+// ==/UserScript==
+
+(() => {
+  'use strict';
+
+  const mobile = '(max-width: 760px), (max-width: 950px) and (pointer: coarse)';
+  const shellPath = /^\/consumer\/cn\/hdc-console(?:\/(?:index\.html)?)?$/;
+  const contentPath = /^\/consumer\/cn\/service\/josp\/(?:agc\/amp|contentmp\/VersionManagement)(?:\/|$)/;
+
+  const financePath = /^\/consumer\/cn\/(?:verified|console)(?:\/|$)/;
+  const settlementRoute = /(?:^|\/)newEarnings(?:[/?#]|$)/i;
+  const chartSelector = '[_echarts_instance_]';
+  const developerDashboard = '#app .common-page-wrapper > .main > .right .console-container > .over-view';
+
+  function addMobileStyle(css, targetDocument = document) {
+    const sheet = '@media ' + mobile + ' {\n' + css + '\n}';
+    if (targetDocument === document && typeof GM_addStyle === 'function') {
+      GM_addStyle(sheet);
+      return;
+    }
+
+    const style = targetDocument.createElement('style');
+    style.textContent = sheet;
+    targetDocument.head.append(style);
+  }
+
+  function installContentLayout(contentDocument) {
+    const contentWindow = contentDocument.defaultView;
+    const html = contentDocument.documentElement;
+    if (!contentWindow || !html || !contentDocument.head || html.hasAttribute('data-agc-mobile-amp-ready')) return;
+
+    html.setAttribute('data-agc-mobile-amp-ready', '');
+    addMobileStyle(`
+      [data-agc-mobile-page] .agc-fixed-layout {
+        margin: 0 8px !important;
+      }
+
+      [data-agc-mobile-page] .agc-fixed-layout-header {
+        position: static !important;
+        padding: 8px 0 !important;
+      }
+
+      /* The original fixed header reserves space using an inline style. */
+      [data-agc-mobile-page] .agc-fixed-layout-header + div {
+        padding-top: 0 !important;
+      }
+
+      [data-agc-mobile-page] .agc-page-header {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px;
+        padding: 14px !important;
+      }
+
+      [data-agc-mobile-page] .agc-page-header__core,
+      [data-agc-mobile-page] .agc-page-header__content {
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page] .agc-page-header__right,
+      [data-agc-mobile-page="app-info"] .agc-page-header__right > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 !important;
+      }
+
+      [data-agc-mobile-page] .agc-page-header__right .el-button {
+        min-height: 40px;
+        margin: 0 !important;
+      }
+
+      [data-agc-mobile-page] .agc-fixed-layout-content {
+        padding: 8px 12px !important;
+        min-width: 0;
+      }
+
+      :is([data-agc-mobile-page="test-list"], [data-agc-mobile-page="pkg-management"], [data-agc-mobile-page="test-users"], [data-agc-mobile-page="agreement"]) .agc-page-header__main {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px;
+      }
+
+      [data-agc-mobile-page="test-list"] .main-container .collapse-title {
+        flex: 1 1 auto !important;
+        min-width: 0;
+        margin-top: 0 !important;
+        font-size: 17px !important;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="test-list"] .main-container .el-collapse-item__header {
+        min-height: 48px;
+        height: auto;
+        padding: 8px 0 !important;
+      }
+
+      [data-agc-mobile-page="test-list"] .main-container .el-collapse-item__arrow {
+        flex: 0 0 auto;
+        margin: 0 4px 0 8px !important;
+      }
+
+      [data-agc-mobile-page="test-list"] .main-container .list-container {
+        margin: 0 !important;
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding-bottom: 6px;
+      }
+
+      [data-agc-mobile-page="test-list"] .list-container > .single-border-table:not([data-agc-card-table]) {
+        width: max(1200px, 100%) !important;
+        max-width: none;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] {
+        width: 100% !important;
+        max-width: 100%;
+        --el-table-tr-bg-color: transparent;
+        --agc-card-inset: 12px;
+      }
+
+      /* Element Plus renders the body scrollbar view as an inline block. */
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__wrap > .el-scrollbar__view {
+        display: block !important;
+        width: 100%;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] :is(.el-table__header, .el-table__body) {
+        display: block;
+        width: 100% !important;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] :is(thead, tbody) {
+        display: block;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] :is(colgroup, .el-table__header th:not([data-agc-card-tool])) {
+        display: none;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__header tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 8px;
+        padding: 2px 4px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__header tr:has(> th[data-agc-card-tool="selection"]) {
+        padding-inline-start: calc(var(--agc-card-inset) - 1px);
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__header th[data-agc-card-tool] {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        min-height: 28px;
+        padding: 0;
+        background: transparent;
+        font-size: 12px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__header th[data-agc-card-tool="selection"] .el-checkbox::after {
+        content: attr(data-agc-select-all);
+        padding-inline-start: 6px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__header .cell {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 2px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__header .cell .el-dropdown {
+        margin-inline-start: 4px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body .el-table__row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 14px;
+        padding: var(--agc-card-inset);
+        margin-block: 6px 10px;
+        border: 1px solid #e1e7ef;
+        border-radius: 10px;
+        background: #f7f9fc;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] :is(.el-table__header, .el-table__body) .el-table__cell {
+        min-width: 0;
+        border: 0 !important;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td.el-table__cell {
+        display: block;
+        padding: 0;
+        background: transparent !important;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-label]::before {
+        display: block;
+        margin-bottom: 2px;
+        color: #5b6472;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.35;
+        content: attr(data-agc-card-label);
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body .cell {
+        width: auto !important;
+        padding: 0;
+        overflow: visible;
+        overflow-wrap: anywhere;
+        white-space: normal !important;
+        text-overflow: clip;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="version"] {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__row:has(> td[data-agc-card-field="selection"]) > td[data-agc-card-field="version"] {
+        padding-inline-start: 36px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="selection"] {
+        grid-column: 1;
+        grid-row: 1;
+        z-index: 1;
+        justify-self: start;
+        align-self: center;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="selection"] .el-checkbox {
+        min-width: 28px;
+        min-height: 28px;
+        margin-inline-end: 0;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="status"] {
+        order: -2;
+        font-weight: 600;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="stage"] {
+        order: -1;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-field="status"] .time-scope {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        font-weight: 400;
+        white-space: nowrap;
+      }
+
+      /* Let the existing date element span the card without moving Vue-managed nodes. */
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-field="status"]:has(.time-scope),
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-field="status"] div:has(.time-scope) {
+        display: contents;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-field="status"]:has(.time-scope)::before,
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-field="status"]:has(.time-scope) .cs-flex-start-center {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: start;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-field="status"]:has(.time-scope) .cs-flex-start-center {
+        margin-block-start: calc(12px * 1.35 + 2px);
+        font-weight: 600;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__row:has(td[data-agc-card-field="status"] .time-scope) td[data-agc-card-field="stage"] {
+        grid-column: 2;
+        grid-row: 2;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="wide"] {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-field="wide"] .cs-text-ellipsis {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] .el-table__header .popover-reference {
+        justify-content: center;
+        min-width: 28px;
+        min-height: 36px;
+        margin-inline-start: 2px;
+      }
+
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] td[data-agc-card-summary]::before,
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] td[data-agc-card-summary] > .cell {
+        display: none;
+      }
+
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] .el-table__body .cell:has(> .el-link) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+      }
+
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] .el-table__body .cell > .el-link {
+        min-height: 32px;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] td[data-agc-card-field="agreement-link"] {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] td[data-agc-card-field="agreement-link"] a,
+      [data-agc-mobile-page="agreement"] [data-agc-card-table] .agc-mobile-row-summary > span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="pkg-management"] [data-agc-card-table] td[data-agc-card-field="bundle-name"] {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__body td[data-agc-card-summary] {
+        display: flex;
+        flex-direction: column;
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-summary]::before {
+        order: 1;
+        margin-top: 8px;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] td[data-agc-card-summary] > .cell {
+        order: 2;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__row[data-agc-collapsible-row]:not([data-agc-row-open])
+        > td:not([data-agc-card-summary], [data-agc-card-field="selection"]),
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__row[data-agc-collapsible-row]:not([data-agc-row-open])
+        > td[data-agc-card-summary] > .cell,
+      [data-agc-mobile-page] [data-agc-card-table] .el-table__row[data-agc-collapsible-row]:not([data-agc-row-open])
+        > td[data-agc-card-summary]::before {
+        display: none;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-toggle {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-toggle::after {
+        display: block;
+        flex: 0 0 7px;
+        height: 7px;
+        margin-inline-end: 3px;
+        border: solid #5b6472;
+        border-width: 0 1px 1px 0;
+        transform: rotate(45deg);
+        content: "";
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-toggle[aria-expanded="true"]::after {
+        transform: rotate(225deg);
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-summary {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+        line-height: 1.4;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-summary > strong {
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-summary > span {
+        overflow: hidden;
+        color: #5b6472;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      [data-agc-mobile-page] [data-agc-card-table] [data-agc-row-open] .agc-mobile-row-summary > span,
+      [data-agc-mobile-page] [data-agc-card-table] .agc-mobile-row-summary > :empty {
+        display: none;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-card-table] td:is([data-agc-card-field="status-detail"], [data-agc-card-field="group"]) {
+        grid-column: 1 / -1;
+      }
+
+      :is([data-agc-mobile-page="test-users"], [data-agc-mobile-page="refund"]) [data-agc-card-table] .el-table__body td[data-agc-card-field="selection"] {
+        align-self: start;
+        margin-block-start: 6px;
+      }
+
+      :is([data-agc-mobile-page="test-users"], [data-agc-mobile-page="refund"]) .el-table__row:has(> td[data-agc-card-field="selection"]) .agc-mobile-row-toggle {
+        padding-inline-start: 36px;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-card-table] .agc-mobile-row-summary > span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      :is([data-agc-mobile-page="test-users"], [data-agc-mobile-page="refund"]) [data-agc-card-table] .el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right) {
+        position: relative !important;
+        inset-inline: auto !important;
+        box-shadow: none !important;
+      }
+
+      :is([data-agc-mobile-page="test-users"], [data-agc-mobile-page="refund"]) [data-agc-card-table] td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right)::before {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        box-shadow: none !important;
+      }
+
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content .el-tabs__nav {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        transform: none !important;
+      }
+
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content .el-tabs__nav-wrap.is-scrollable {
+        padding: 0;
+      }
+
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content :is(.el-tabs__nav-prev, .el-tabs__nav-next, .el-tabs__active-bar) {
+        display: none;
+      }
+
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content .el-tabs__item {
+        flex: 0 0 auto;
+        max-width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        height: auto;
+        justify-content: center;
+        padding: 6px 10px !important;
+        white-space: normal;
+      }
+
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content .el-tabs__item.is-active {
+        box-shadow: inset 0 -2px 0 var(--el-color-primary, #007dff);
+      }
+
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content .el-tabs__item::before,
+      [data-agc-mobile-page="test-users"] .agc-fixed-layout-content .el-tabs__item::after {
+        display: none;
+      }
+
+      [data-agc-mobile-page="test-users"] :is([data-agc-tester-toolbar], [data-agc-tester-actions]) {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start !important;
+        gap: 8px;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="test-users"] :is([data-agc-tester-search-slot], [data-agc-tester-search]) {
+        flex: 1 0 100%;
+        width: 100% !important;
+        min-width: 0;
+        max-width: 100%;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-tester-tool-group] {
+        display: contents !important;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-tester-toolbar][data-agc-tester-has-tools] {
+        --agc-tester-tool-size: 36px;
+        --agc-tester-toolbar-gap: 8px;
+        gap: var(--agc-tester-toolbar-gap) !important;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-tester-has-tools] > [data-agc-tester-search-slot] {
+        order: -2;
+        flex: 1 1 calc(100% - (var(--agc-tester-tool-size) + var(--agc-tester-toolbar-gap)) * var(--agc-tester-tool-count));
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-tester-tool] {
+        order: -1;
+        flex: 0 0 var(--agc-tester-tool-size);
+        width: var(--agc-tester-tool-size);
+        box-sizing: border-box;
+        margin: 0 !important;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-tester-tool] :is(button, .el-button),
+      [data-agc-mobile-page="test-users"] :is(button, .el-button)[data-agc-tester-tool] {
+        width: var(--agc-tester-tool-size) !important;
+        min-width: 0 !important;
+        min-height: var(--agc-tester-tool-size);
+        padding-inline: 0;
+        margin: 0 !important;
+      }
+
+      [data-agc-mobile-page="test-users"] :is([data-agc-tester-has-tools], [data-agc-tester-tool-group]) > .el-button:not([data-agc-tester-tool]) {
+        min-width: 0 !important;
+        padding-inline: 12px;
+      }
+
+      [data-agc-mobile-page="test-users"] [data-agc-tester-toolbar] .el-button {
+        min-height: 36px;
+        margin-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container {
+        padding: 8px 8px 12px;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info-row {
+        position: relative;
+        display: block;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info :is(.avatar-box, .avatar-img) {
+        width: 44px;
+        height: 44px;
+        margin: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info .avatar-box .el-avatar {
+        --el-avatar-size: 44px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info .name-info {
+        flex: 1 1 calc(100% - 56px);
+        width: auto;
+        max-width: none;
+        min-width: 0;
+        height: auto;
+        min-height: 0;
+        margin: 0;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info-row:has(> .customize-card) .name-info {
+        padding-inline-end: 72px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info .name-info .text-title-name {
+        height: auto;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info .flag-row {
+        flex-wrap: wrap;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info .hm-board {
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 12px;
+        padding-block: 10px;
+        border-block: 1px solid #edf0f3;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info .hm-card-board {
+        min-width: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info :is(.balances-info, .balances-info.financial-only, .expire-time) {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        text-align: start;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info :is(.botton-groups, .botton-box-team) {
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        gap: 6px;
+        line-height: normal;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .card-info :is(.botton-groups, .botton-box-team) .el-button {
+        margin-inline-start: 0;
+        min-width: 0 !important;
+        padding-inline: 10px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .over-view .customize-card {
+        position: absolute;
+        inset-block-start: 10px;
+        inset-inline-end: 10px;
+        flex-direction: row;
+        gap: 6px;
+        width: auto;
+        min-height: 36px;
+        padding-inline: 8px;
+        background: #f1f3f5;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .over-view .customize-card-text {
+        margin: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .over-view .card-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .console-container .over-view .card-row .card-box {
+        grid-column: 1 / -1;
+        min-width: 0;
+        min-height: 0;
+        height: auto;
+        padding: 14px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .overall-app-publish .title-row {
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      /* The site's infinite scroll listens on the table's own scrollbar. */
+      [data-agc-mobile-page="developer-home"] #app .overall-app-publish .table-wrapper {
+        height: 360px;
+        height: clamp(280px, 52dvh, 440px);
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .overall-app-publish .app-publish-table,
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] {
+        height: 100% !important;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__body td.el-table__cell {
+        padding: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__body .cell {
+        min-height: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__body td[data-agc-card-summary] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        align-items: center;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] td[data-agc-card-summary] > .cell {
+        display: flex !important;
+        flex-wrap: wrap;
+        grid-area: 1 / 1;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] td[data-agc-card-summary]::before,
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .agc-mobile-row-summary {
+        display: none;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .agc-mobile-row-toggle {
+        grid-area: 1 / 2;
+        justify-content: center;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] :is(.app-name-link, .app-name-text, .cell-text, .version-text) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] td:is([data-agc-card-field="app-package"], [data-agc-card-field="app-status"]) {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__body td[data-agc-card-field="app-status"] {
+        display: block !important;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__row:not([data-agc-row-open]) > td[data-agc-card-field="app-status"]::before {
+        display: none;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .version-wrapper .version-item {
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header th[data-agc-card-tool] {
+        padding: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .todo-card .todo-list .todo-empty {
+        height: auto;
+        min-height: 120px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .ecological-services .services-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .ecological-services .services-grid .service-card {
+        padding: 12px;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .ecological-services .services-grid .service-card .service-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-path] {
+        box-sizing: border-box;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-group] {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+      }
+
+      [data-agc-mobile-page="overview"] :is([data-agc-overview-item], [data-agc-overview-plot]) {
+        width: 100% !important;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-item] {
+        grid-area: auto / 1 / auto / -1 !important;
+        float: none !important;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-inset] {
+        padding-inline: 14px !important;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-intro] {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        white-space: normal !important;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-intro] :is(p, [class*="desc"], [class*="summary"]) {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-header],
+      [data-agc-mobile-page="overview"] [data-agc-overview-header] > * {
+        flex-wrap: wrap !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        height: auto;
+        white-space: normal;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-header] {
+        row-gap: 6px;
+        column-gap: 10px;
+      }
+
+      [data-agc-mobile-page="overview"] [data-agc-overview-header] :is(a, button) {
+        white-space: nowrap;
+      }
+
+      [data-agc-mobile-page="settlement"] app-my-earning,
+      [data-agc-mobile-page="settlement"] app-bill-head {
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="settlement"] .my-earning {
+        padding-inline: 8px;
+        min-width: 0 !important;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="settlement"] .my-earning .section-area {
+        padding: 10px 8px 0;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .section-compact {
+        padding: 12px;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .bill-head > .ant-row:not([hidden]) {
+        flex-wrap: wrap;
+        row-gap: 8px;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .bill-head > .ant-row > .ant-col {
+        flex: 1 1 100% !important;
+        min-width: 0;
+        max-width: 100%;
+        margin-inline: 0 !important;
+        padding-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .ant-form-item {
+        flex-wrap: wrap;
+        min-width: 0;
+        margin-bottom: 6px;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head :is(.ant-form-item-label, .ant-form-item-control) {
+        flex: 1 1 100% !important;
+        max-width: 100%;
+        text-align: start;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head :is(.ant-input-affix-wrapper, .ant-picker-range, .ant-select, .w284) {
+        width: 100% !important;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .date-picker .ant-col-offset-1 {
+        margin-inline-start: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .ant-radio-group {
+        max-width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .ant-radio-button-wrapper {
+        flex: 0 1 auto;
+        padding-inline: 8px;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .link-btn {
+        margin-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="settlement"] app-bill-head .bill-head .top-54 {
+        top: auto;
+        float: none;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-date-layout] {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px 0;
+        min-width: 0 !important;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-date-part] {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-date-layout] :is(nz-range-picker, .ant-picker-range) {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-presets] {
+        display: flex !important;
+        flex-wrap: wrap;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-presets] > :is(label, button) {
+        flex: 1 0 auto;
+        width: auto !important;
+        white-space: nowrap !important;
+        padding-inline: 6px;
+      }
+
+      [data-agc-mobile-page="settlement"] .ant-picker-dropdown .ant-picker-panel-container {
+        max-width: calc(100vw - 16px);
+      }
+
+      [data-agc-mobile-page="settlement"] .ant-picker-dropdown .ant-picker-panels {
+        flex-wrap: wrap;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] :is(.ant-table, .ant-table-container, .ant-table-content, .ant-table-header, .ant-table-body) {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-scroll] {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-settlement-scroll] table {
+        min-width: 960px;
+      }
+
+      [data-agc-mobile-page="settlement"] :is(table[data-agc-card-table], [data-agc-card-table] table) {
+        display: block;
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] [data-agc-settlement-head] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        padding: 4px 13px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] [data-agc-settlement-head] > th:not([data-agc-card-tool]) {
+        display: none;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] [data-agc-settlement-head] > th[data-agc-card-tool] {
+        display: flex;
+        align-items: center;
+        width: auto !important;
+        padding: 4px 0 !important;
+        border: 0;
+        background: transparent;
+        font-size: 12px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] [data-agc-settlement-head] > th::before {
+        display: none;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] th[data-agc-card-tool="selection"] label::after {
+        width: auto;
+        content: attr(data-agc-select-all);
+        padding-inline-start: 6px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-settlement-row] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 14px;
+        position: relative;
+        margin: 6px 0 10px;
+        padding: 12px;
+        border: 1px solid #e1e7ef;
+        border-radius: 10px;
+        background: #f7f9fc;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-settlement-row] > td {
+        display: block;
+        min-width: 0;
+        width: auto !important;
+        height: auto;
+        padding: 0 !important;
+        border: 0;
+        background: transparent !important;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] td[data-agc-card-label]::before {
+        display: block;
+        margin-bottom: 2px;
+        color: #5b6472;
+        font-size: 12px;
+        line-height: 1.35;
+        content: attr(data-agc-card-label);
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] td:is([data-agc-card-field="settlement-number"], [data-agc-card-field="settlement-business"], [data-agc-card-field="wide"]) {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr:has(> td[data-agc-card-field="selection"])
+        > td[data-agc-card-field="settlement-number"] {
+        padding-inline-start: 32px !important;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] td[data-agc-card-field="selection"] {
+        position: absolute;
+        z-index: 1;
+        inset: 12px auto auto 12px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-settlement-row] :is(a, span) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] td[data-agc-card-field="actions"] {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] td[data-agc-card-field="actions"] > span {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .ant-table-tbody > tr:not([data-agc-settlement-row], [hidden]),
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .ant-table-tbody > tr:not([data-agc-settlement-row], [hidden]) > td {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-settlement-row][data-agc-collapsible-row] > td[data-agc-card-summary] {
+        display: contents;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row] > td[data-agc-card-summary] > *,
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row] > td[data-agc-card-summary]::before {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row] .agc-mobile-row-toggle {
+        grid-row: 1;
+        min-height: 44px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row]:has(> td[data-agc-card-field="selection"]) .agc-mobile-row-toggle {
+        padding-inline-start: 32px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row] > td[data-agc-card-field="settlement-number"] {
+        padding-inline-start: 0 !important;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row]:not([data-agc-row-open])
+        > td:not([data-agc-card-summary], [data-agc-card-field="selection"]),
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row]:not([data-agc-row-open])
+        > td[data-agc-card-summary] > :not(.agc-mobile-row-toggle),
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row]:not([data-agc-row-open])
+        > td[data-agc-card-summary]::before {
+        display: none;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] tr[data-agc-collapsible-row]:not([data-agc-row-open])
+        + :is(.tr-expand, .ant-table-expanded-row) {
+        display: none !important;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .agc-mobile-row-summary {
+        flex: 1 1 auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: baseline;
+        gap: 2px 8px;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .agc-mobile-row-summary > span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .agc-mobile-row-summary > span:nth-child(2) {
+        grid-area: 1 / 2;
+        color: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: end;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .agc-mobile-row-summary > span:nth-child(3) {
+        grid-area: 2 / 1;
+      }
+
+      [data-agc-mobile-page="settlement"] [data-agc-card-table] .agc-mobile-row-summary > span:nth-child(4) {
+        grid-area: 2 / 2;
+        text-align: end;
+      }
+
+      [data-agc-mobile-page="settlement"] :is(.categroy-pagination-more, .ant-pagination) {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        max-width: 100%;
+        height: auto;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-refund-query] {
+        display: flex !important;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-refund-input] {
+        flex: 1 1 0% !important;
+        width: auto !important;
+        min-width: 0;
+        max-width: none !important;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-refund-input] .el-input {
+        width: 100% !important;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-refund-submit] {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 0;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-refund-query] .el-form-item {
+        margin-bottom: 0;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-refund-submit] .el-button,
+      [data-agc-mobile-page="refund"] .el-button[data-agc-refund-submit] {
+        min-height: 36px;
+        min-width: 0 !important;
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-card-table] td:is([data-agc-card-field="refund-number"], [data-agc-card-field="transaction"]) {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-card-table] .agc-mobile-row-summary > span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-card-table] .el-table__empty-block {
+        width: 100% !important;
+        min-height: 140px;
+        height: auto !important;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-card-table] .el-table__empty-text {
+        width: 100%;
+      }
+
+      [data-agc-mobile-page="refund"] [data-agc-card-table] :is(.agc-empty, .el-empty) {
+        height: auto !important;
+        min-height: 0;
+        padding-block: 20px;
+      }
+
+      [data-agc-mobile-page="refund"] .el-pagination,
+      [data-agc-mobile-page="test-list"] .main-container .el-pagination,
+      :is([data-agc-mobile-page="pkg-management"], [data-agc-mobile-page="test-users"], [data-agc-mobile-page="agreement"]) .agc-fixed-layout-content .el-pagination {
+        flex-wrap: wrap;
+        height: auto;
+        white-space: normal;
+      }
+
+      [data-agc-mobile-page] .el-dialog,
+      [data-agc-mobile-page] .el-message-box {
+        max-width: calc(100% - 24px);
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page] .el-dialog__header,
+      [data-agc-mobile-page] .el-dialog__body,
+      [data-agc-mobile-page] .el-dialog__footer {
+        padding-inline: 14px !important;
+      }
+      [data-agc-mobile-page="app-info"] .agc-fixed-layout-content {
+        padding: 12px 14px !important;
+      }
+
+      [data-agc-mobile-page="app-info"] .agc-fixed-layout-header .alert-card {
+        margin-top: 8px;
+        padding: 10px 12px;
+      }
+
+      [data-agc-mobile-page="app-info"] .agc-alert__content {
+        min-width: 0;
+        font-size: 14px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content .app-content-item {
+        padding-block: 16px;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content :is(.el-form-item, .distribute-form .form-item) {
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content :is(.el-form-item__label, .distribute-form .form-label) {
+        width: auto !important;
+        height: auto;
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        margin: 0 0 6px !important;
+        padding: 0;
+        line-height: 1.5;
+        text-align: start;
+        white-space: normal;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content .el-form-item__content {
+        flex: 0 1 auto;
+        min-width: 0;
+        margin-inline-start: 0 !important;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content :is(.el-input, .el-select, .el-textarea, .delegate-language-tip) {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content .delegate-language-tip {
+        flex-wrap: wrap;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content :is(.form-item-upload-icon .text-tip, .app-content-item .text-tip) {
+        margin-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] .app-content :is(.step-container, .compatible-error) {
+        padding-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoCompatibleDevice .el-checkbox-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 12px;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoCompatibleDevice .el-checkbox {
+        margin-inline-end: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection > div > .distribute-form:first-of-type {
+        margin-block-end: 14px;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection > div > .distribute-form:first-of-type .el-form-item__content {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .select-lang {
+        width: 100%;
+        margin: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .select-lang ~ .el-button {
+        margin: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .multimedia-container > .label {
+        display: block;
+        float: none;
+        width: auto;
+        padding: 0;
+        line-height: 1.5;
+        text-align: start;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .multimedia-container .appinfo-tab-container {
+        min-width: 0;
+        margin-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .appinfo-tab-container .el-tabs__item {
+        min-width: 0;
+        height: 44px;
+        justify-content: center;
+        padding: 0 14px;
+      }
+
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .appinfo-tab-container .el-tabs__item::before,
+      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .appinfo-tab-container .el-tabs__item::after {
+        display: none;
+      }
+
+      [data-agc-mobile-page="app-info"] .form-item-upload-icon .el-form-item__content > .d-inline-block {
+        width: 100%;
+        max-width: 100%;
+        margin-top: 10px;
+      }
+
+      [data-agc-mobile-page="app-info"] .appinfo-upload-container .img-sample-wrap {
+        margin-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] .appinfo-upload-container .img-sample-wrapper {
+        width: min(388px, 100%);
+        height: auto;
+        padding: 12px;
+      }
+
+      [data-agc-mobile-page="app-info"] .img-sample-wrapper .sample-box {
+        width: auto !important;
+        min-width: 0;
+        flex: 1 1 0;
+        text-align: center;
+      }
+
+      [data-agc-mobile-page="app-info"] .img-sample-wrapper .sample-symbol {
+        flex: 0 0 12px;
+        margin-inline-end: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] .img-sample-wrapper :is(.sample-pic, .sample-mask) {
+        max-width: 100%;
+        height: auto;
+      }
+
+      [data-agc-mobile-page="app-info"] .img-sample-wrapper .sample-mask {
+        aspect-ratio: 1;
+      }
+
+      [data-agc-mobile-page="app-info"] .appinfo-upload-container :is(.appinfo-screenshots-container, .appinfo-recdimg-container) {
+        max-width: 100%;
+        margin-inline-end: 0;
+      }
+
+      [data-agc-mobile-page="app-info"] .appinfo-upload-container :is(.el-upload, .avatar, .video-frame-error) {
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="app-info"] .appinfo-upload-container img.avatar {
+        object-fit: contain;
+      }
+    `, contentDocument);
+
+    const contentMobile = contentWindow.matchMedia(mobile);
+    const versionFields = new Map([
+      ['versioncode', 'version'], ['version code', 'version'], ['код версии', 'version'],
+      ['状态', 'status'], ['status', 'status'], ['статус', 'status'],
+      ['测试阶段', 'stage'], ['test stage', 'stage'], ['этап тестирования', 'stage'],
+      ['群组', 'wide'], ['group', 'wide'], ['группа', 'wide'],
+      ['审核意见', 'wide'], ['review comments', 'wide'], ['комментарии проверки', 'wide'],
+      ['操作', 'wide'], ['operation', 'wide'], ['действие', 'wide'],
+    ]);
+
+    const packageFields = new Map([
+      ['文件名', 'file'], ['file name', 'file'], ['имя файла', 'file'],
+      ['包名', 'bundle-name'], ['package name', 'bundle-name'], ['имя пакета', 'bundle-name'],
+      ['构建版本', 'build'], ['build version', 'build'], ['версия сборки', 'build'],
+      ['上传时间', 'uploaded'], ['uploaded', 'uploaded'], ['выгружено', 'uploaded'],
+      ['操作', 'wide'], ['operation', 'wide'], ['action', 'wide'], ['actions', 'wide'], ['действие', 'wide'],
+    ]);
+    const testerFields = new Map([
+      ['华为账号', 'account'], ['华为帐号', 'account'], ['huawei id', 'account'], ['аккаунт huawei', 'account'],
+      ['用户名称', 'tester-name'], ['用户姓名', 'tester-name'], ['user name', 'tester-name'], ['имя пользователя', 'tester-name'],
+      ['群组', 'group'], ['群组名称', 'group'], ['测试群组名称', 'group'],
+      ['group', 'group'], ['group name', 'group'], ['test group name', 'group'], ['имя группы', 'group'],
+      ['参与状态', 'status-detail'], ['participation status', 'status-detail'], ['статус участия', 'status-detail'],
+      ['添加时间', 'joined'], ['added on', 'joined'], ['time added', 'joined'], ['время добавления', 'joined'],
+      ['用户数', 'count'], ['测试用户数', 'count'], ['已添加测试用户', 'count'], ['users', 'count'], ['test users', 'count'],
+      ['操作', 'wide'], ['operation', 'wide'], ['action', 'wide'], ['actions', 'wide'], ['действие', 'wide'],
+    ]);
+    const agreementFields = new Map([
+      ['协议id', 'agreement-id'], ['協定 id', 'agreement-id'], ['agreement id', 'agreement-id'], ['id соглашения', 'agreement-id'],
+      ['གྲོས་མཐུན་ id', 'agreement-id'], ['كېلىشىم id', 'agreement-id'],
+      ['协议名称', 'agreement-name'], ['協定名稱', 'agreement-name'], ['agreement name', 'agreement-name'], ['имя соглашения', 'agreement-name'],
+      ['གྲོས་མཐུན་གྱི་མིང་།', 'agreement-name'], ['كېلىشىم نامى', 'agreement-name'],
+      ['协议类型', 'agreement-type'], ['協定類型', 'agreement-type'], ['agreement type', 'agreement-type'], ['тип соглашения', 'agreement-type'],
+      ['གྲོས་མཐུན་གྱི་རིགས།', 'agreement-type'], ['كېلىشىم تۈرى', 'agreement-type'],
+      ['协议状态', 'agreement-status'], ['協定狀態', 'agreement-status'], ['agreement status', 'agreement-status'], ['статус соглашения', 'agreement-status'],
+      ['གྲོས་མཐུན་གྱི་རྣམ་པ།', 'agreement-status'], ['كېلىشىم ھالىتى', 'agreement-status'],
+      ['协议链接', 'agreement-link'], ['agreement link', 'agreement-link'], ['ссылка на соглашение', 'agreement-link'],
+      ['审核意见', 'wide'], ['review comments', 'wide'], ['комментарии проверки', 'wide'],
+      ['操作', 'wide'], ['operation', 'wide'], ['действие', 'wide'],
+    ]);
+    const refundFields = new Map([
+      ['商品名称', 'product'], ['商品名', 'product'], ['product name', 'product'],
+      ['交易号', 'transaction'], ['交易单号', 'transaction'], ['transaction id', 'transaction'], ['transaction no.', 'transaction'],
+      ['退款单号', 'refund-number'], ['refund order id', 'refund-number'], ['refund order no.', 'refund-number'], ['refund id', 'refund-number'],
+      ['当前状态', 'refund-status'], ['current status', 'refund-status'], ['status', 'refund-status'],
+      ['申请金额', 'requested-amount'], ['requested amount', 'requested-amount'], ['applied amount', 'requested-amount'],
+      ['退款金额', 'refunded-amount'], ['refund amount', 'refunded-amount'], ['refunded amount', 'refunded-amount'],
+      ['退款原因', 'wide'], ['refund reason', 'wide'], ['操作', 'wide'], ['operation', 'wide'], ['actions', 'wide'],
+    ]);
+    const developerAppFields = ['app-name', 'app-package', 'wide', '', '', 'app-status', 'wide'];
+    const rowSummaries = new WeakMap();
+
+    function readColumnLabel(header) {
+      const labelNode = header.querySelector('.cell')?.cloneNode(true);
+      labelNode?.querySelectorAll('.el-dropdown, .el-checkbox, .icon-style, .label-question-icon, .el-icon, button, input, svg, img, [role="tooltip"]')
+        .forEach(control => control.remove());
+      return labelNode?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+    }
+
+    function readCellValue(row, index) {
+      const cell = row.cells[index]?.querySelector('.cell');
+      return cell?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+    }
+
+    function prepareRowDisclosure(row, summaryIndex, identity, lines) {
+      const cell = row.cells[summaryIndex];
+      const previousCell = row.querySelector(':scope > td[data-agc-card-summary]');
+      if (previousCell && previousCell !== cell) {
+        previousCell.querySelector(':scope > .agc-mobile-row-toggle')?.remove();
+        previousCell.removeAttribute('data-agc-card-summary');
+      }
+
+      row.setAttribute('data-agc-collapsible-row', '');
+      cell.setAttribute('data-agc-card-summary', '');
+      let button = cell.querySelector(':scope > .agc-mobile-row-toggle');
+      if (!button) {
+        button = contentDocument.createElement('button');
+        button.type = 'button';
+        button.style.display = 'none';
+        button.className = 'agc-mobile-row-toggle';
+        button.setAttribute('aria-expanded', 'false');
+
+        const copy = contentDocument.createElement('span');
+        copy.className = 'agc-mobile-row-summary';
+        copy.append(...lines.map((_, index) => contentDocument.createElement(index === 0 ? 'strong' : 'span')));
+        button.append(copy);
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          const open = button.getAttribute('aria-expanded') === 'false';
+          button.setAttribute('aria-expanded', String(open));
+          row.toggleAttribute('data-agc-row-open', open);
+        });
+        cell.prepend(button);
+      }
+
+      if (rowSummaries.get(button) !== identity) {
+        rowSummaries.set(button, identity);
+        button.setAttribute('aria-expanded', 'false');
+        row.removeAttribute('data-agc-row-open');
+      }
+      for (const [index, line] of Array.from(button.firstElementChild.children).entries()) {
+        if (line.textContent !== lines[index]) line.textContent = lines[index];
+      }
+    }
+
+    function preparePackageRow(row, columns) {
+      const fileIndex = columns.findIndex(column => column.field === 'file');
+      const buildIndex = columns.findIndex(column => column.field === 'build');
+      const filename = readCellValue(row, fileIndex);
+      const version = readCellValue(row, 2);
+      const build = readCellValue(row, buildIndex);
+      const uploaded = readCellValue(row, columns.findIndex(column => column.field === 'uploaded'));
+      const summary = version && build && build !== '--'
+        ? version + ' · ' + columns[buildIndex].label + ' ' + build
+        : version || filename;
+      const key = JSON.stringify([filename, version, build, uploaded]);
+      prepareRowDisclosure(row, fileIndex, key, [summary, filename === summary ? '' : filename, uploaded]);
+    }
+
+    function prepareDeveloperAppRow(row) {
+      const name = row.cells[0].querySelector('.app-name-link, .app-name-text')?.textContent.trim() || readCellValue(row, 0);
+      const packageName = readCellValue(row, 1);
+      prepareRowDisclosure(row, 0, JSON.stringify([name, packageName]), [name, '', '']);
+      row.cells[0].querySelector('.agc-mobile-row-toggle').setAttribute('aria-label', name + ' 应用详情');
+    }
+
+    function prepareTesterRow(row, columns, primaryIndex) {
+      const primary = readCellValue(row, primaryIndex);
+      const nameIndex = columns.findIndex(column => column.field === 'tester-name');
+      const name = readCellValue(row, nameIndex);
+      const statusIndex = columns.findIndex(column => column.field === 'status-detail');
+      const statusCell = row.cells[statusIndex]?.querySelector('.cell');
+      const statusParts = statusCell ? Array.from(statusCell.children)
+        .map(part => part.textContent.trim()).filter(Boolean) : [];
+      const status = statusParts.length > 1 ? statusParts.join(' · ') : readCellValue(row, statusIndex);
+      const secondary = status || readCellValue(row, columns.findIndex(column => column.field === 'count'));
+      const joined = readCellValue(row, columns.findIndex(column => column.field === 'joined'));
+      const title = primary && primary !== '--' ? primary : name || primary;
+      prepareRowDisclosure(row, primaryIndex, JSON.stringify([primary, name, joined]), [title, secondary, name === title ? '' : name]);
+    }
+
+    function prepareAgreementRow(row, columns, firstColumn) {
+      const name = readCellValue(row, 1 - firstColumn);
+      const previousIdCell = row.previousElementSibling?.cells[0];
+      const id = firstColumn
+        ? (previousIdCell?.rowSpan > 1 ? readCellValue(row.previousElementSibling, 0) : '')
+        : readCellValue(row, 0);
+      const type = readCellValue(row, columns.findIndex(column => column.field === 'agreement-type') - firstColumn);
+      const status = readCellValue(row, columns.findIndex(column => column.field === 'agreement-status') - firstColumn);
+      const subtitle = [type, status].filter(Boolean).join(' · ');
+      prepareRowDisclosure(row, 1 - firstColumn, JSON.stringify([id, name, firstColumn]), [name || id, subtitle, '']);
+    }
+
+    function prepareRefundRow(row, columns) {
+      const numberIndex = columns.findIndex(column => column.field === 'refund-number');
+      const productIndex = columns.findIndex(column => column.field === 'product');
+      const value = field => readCellValue(row, columns.findIndex(column => column.field === field));
+      const number = readCellValue(row, numberIndex);
+      const product = readCellValue(row, productIndex);
+      const amount = [value('refunded-amount'), value('requested-amount')].find(text => text && text !== '--');
+      const subtitle = [value('refund-status'), amount].filter(Boolean).join(' · ');
+      const summaryIndex = product && product !== '--' ? productIndex : numberIndex;
+      prepareRowDisclosure(row, summaryIndex, JSON.stringify([number, value('transaction')]), [product && product !== '--' ? product : number, subtitle, '']);
+    }
+
+    function prepareRefundSearch() {
+      const searchButtons = 'button, .el-button';
+      for (const input of contentDocument.querySelectorAll('input[placeholder]')) {
+        if (!/^(交易号|交易单号|transaction (?:id|no\.?))$/i.test(input.placeholder.trim()) ||
+          input.closest('.el-table, .el-dialog')) continue;
+
+        let inputSlot = input.closest('.el-input') ?? input;
+        for (let row = inputSlot.parentElement; row && !row.querySelector('.el-table'); row = row.parentElement) {
+          const submitSlot = Array.from(row.children).find(child => child !== inputSlot &&
+            Array.from(child.matches(searchButtons) ? [child] : child.querySelectorAll(searchButtons))
+              .some(button => /^(查询|搜索|search|query)$/i.test(button.textContent.trim())));
+          if (submitSlot) {
+            row.setAttribute('data-agc-refund-query', '');
+            inputSlot.setAttribute('data-agc-refund-input', '');
+            submitSlot.setAttribute('data-agc-refund-submit', '');
+            break;
+          }
+          inputSlot = row;
+        }
+      }
+    }
+
+    function placeTesterToolbarIcons(toolbar, actions) {
+      const buttonSelector = 'button, .el-button';
+      const iconSlots = new Set();
+      const groups = new Set();
+      for (const action of actions) {
+        const buttons = action.matches(buttonSelector) ? [action] : action.querySelectorAll(buttonSelector);
+        for (const button of buttons) {
+          if (button.textContent.trim() || !button.querySelector('svg, img, .el-icon, [class*="icon"]')) continue;
+
+          // Keep single-button wrappers so their tooltips and click handlers stay attached.
+          let slot = button;
+          while (slot.parentElement !== toolbar && slot.parentElement.querySelectorAll(buttonSelector).length === 1) {
+            slot = slot.parentElement;
+          }
+          iconSlots.add(slot);
+          for (let group = slot.parentElement; group !== toolbar; group = group.parentElement) {
+            groups.add(group);
+          }
+        }
+      }
+
+      for (const element of toolbar.querySelectorAll('[data-agc-tester-tool], [data-agc-tester-tool-group]')) {
+        element.toggleAttribute('data-agc-tester-tool', iconSlots.has(element));
+        element.toggleAttribute('data-agc-tester-tool-group', groups.has(element));
+      }
+      for (const slot of iconSlots) slot.setAttribute('data-agc-tester-tool', '');
+      for (const group of groups) group.setAttribute('data-agc-tester-tool-group', '');
+      toolbar.toggleAttribute('data-agc-tester-has-tools', iconSlots.size > 0);
+      toolbar.style.setProperty('--agc-tester-tool-count', String(iconSlots.size));
+    }
+
+    function prepareTesterToolbar() {
+      const section = contentDocument.querySelector('.agc-fixed-layout-content') ?? contentDocument;
+      for (const input of section.querySelectorAll('.el-input input[placeholder]')) {
+        if (!/搜索|search|поиск/i.test(input.placeholder) || input.closest('.el-table, .el-pagination, .el-dialog')) continue;
+
+        const search = input.closest('.el-input');
+        search.setAttribute('data-agc-tester-search', '');
+        let searchSlot = search;
+        for (let toolbar = searchSlot.parentElement; toolbar && !toolbar.querySelector('.el-table'); toolbar = toolbar.parentElement) {
+          if (toolbar.matches('.el-tabs, .agc-fixed-layout-content, body')) break;
+          const actions = Array.from(toolbar.children).filter(child => child !== searchSlot &&
+            (child.matches('button, .el-button') || child.querySelector('button, .el-button')));
+          if (actions.length) {
+            toolbar.setAttribute('data-agc-tester-toolbar', '');
+            searchSlot.setAttribute('data-agc-tester-search-slot', '');
+            for (const action of actions) {
+              if (!action.matches('button, .el-button')) action.setAttribute('data-agc-tester-actions', '');
+            }
+            placeTesterToolbarIcons(toolbar, actions);
+            break;
+          }
+          searchSlot = toolbar;
+        }
+      }
+    }
+
+    function prepareCards(page) {
+      if (!contentMobile.matches) return;
+
+      const isPackagePage = page === 'pkg-management';
+      const isTesterPage = page === 'test-users';
+      const isAgreementPage = page === 'agreement';
+      const isRefundPage = page === 'refund';
+      const isDeveloperHome = page === 'developer-home';
+      const selector = isDeveloperHome ? '.overall-app-publish .app-publish-table .el-table'
+        : page === 'test-list' ? '.main-container .list-container > .single-border-table'
+        : isTesterPage || isRefundPage ? '.el-table' : '.agc-fixed-layout-content .el-table';
+      const fields = {
+        'test-list': versionFields,
+        'pkg-management': packageFields,
+        'test-users': testerFields,
+        agreement: agreementFields,
+        refund: refundFields,
+      }[page];
+
+      let matchedTable = false;
+      for (const table of contentDocument.querySelectorAll(selector)) {
+        if ((isTesterPage || isRefundPage) && table.closest('.el-dialog, .el-popper')) continue;
+        const headers = Array.from(table.querySelectorAll('.el-table__header thead th:not(.gutter)'));
+        const columns = headers.map((header, index) => {
+          const label = readColumnLabel(header);
+          const selection = header.classList.contains('el-table-column--selection') ||
+            (!label && !!header.querySelector('input[type="checkbox"]'));
+          const field = isDeveloperHome ? developerAppFields[index] : fields.get(label.toLowerCase());
+          return { label, field: selection ? 'selection' : field };
+        });
+        const testerIndex = ['account', 'tester-name', 'group']
+          .map(field => columns.findIndex(column => column.field === field)).find(index => index >= 0);
+        const hasCardColumns = {
+          'developer-home': columns.length === developerAppFields.length && headers[0]?.classList.contains('search-col'),
+          'test-list': columns.some(column => column.field === 'version'),
+          'pkg-management': columns[0]?.field === 'file' && columns[1]?.field === 'bundle-name' && columns[2]?.label,
+          'test-users': testerIndex !== undefined,
+          agreement: columns[0]?.field === 'agreement-id' && columns[1]?.field === 'agreement-name',
+          refund: columns.some(column => column.field === 'refund-number') &&
+            columns.some(column => column.field === 'transaction') &&
+            columns.some(column => column.field === 'refunded-amount'),
+        }[page];
+        if (!hasCardColumns) continue;
+        matchedTable = true;
+
+        const selectAllLabel = columns.some(({ label }) => /[\u3400-\u9fff]/.test(label)) ? '全选' : 'Select all';
+        for (const [index, header] of headers.entries()) {
+          const selection = columns[index].field === 'selection';
+          const controls = header.querySelector('.el-dropdown, .icon-style, .label-question-icon, .popover-reference, button, input, a, [role="button"]');
+          const refundFilter = isRefundPage && header.querySelector('.caret-wrapper, .el-table__column-filter-trigger, .el-icon');
+          const developerFilter = isDeveloperHome && header.matches('.search-col, .filter-col');
+          if (selection || controls || refundFilter || developerFilter) {
+            header.setAttribute('data-agc-card-tool', selection ? 'selection' : '');
+          } else {
+            header.removeAttribute('data-agc-card-tool');
+          }
+          if (selection) header.querySelector('.el-checkbox')?.setAttribute('data-agc-select-all', selectAllLabel);
+        }
+
+        for (const row of table.querySelectorAll('.el-table__body tbody > .el-table__row')) {
+          // AGC renders a related agreement without a separate ID cell.
+          const firstColumn = isAgreementPage && row.cells.length === columns.length - 1 ? 1 : 0;
+          if (row.cells.length + firstColumn !== columns.length) continue;
+
+          for (const [index, cell] of Array.from(row.cells).entries()) {
+            const { label, field } = columns[index + firstColumn];
+            if (label) cell.setAttribute('data-agc-card-label', label);
+            else cell.removeAttribute('data-agc-card-label');
+            if (field) cell.setAttribute('data-agc-card-field', field);
+            else cell.removeAttribute('data-agc-card-field');
+          }
+          if (isPackagePage) preparePackageRow(row, columns);
+          if (isTesterPage) prepareTesterRow(row, columns, testerIndex);
+          if (isAgreementPage) prepareAgreementRow(row, columns, firstColumn);
+          if (isRefundPage) prepareRefundRow(row, columns);
+          if (isDeveloperHome) prepareDeveloperAppRow(row);
+        }
+
+        table.setAttribute('data-agc-card-table', '');
+      }
+      return matchedTable;
+    }
+
+    function prepareSettlementDisclosure(row, cells, columns) {
+      const indexOf = field => columns.findIndex(column => column.field === field);
+      const valueOf = field => {
+        const text = cells[indexOf(field)]?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+        return /^(?:-+|—|–|n\/a)$/i.test(text) ? '' : text;
+      };
+      const monthOf = text => {
+        const match = /^(\d{4})[-/.年]\s*(\d{1,2})(?=[-/ .月]|$)/.exec(text);
+        return match ? match[1] + '-' + match[2].padStart(2, '0') : text;
+      };
+
+      const actions = cells[indexOf('actions')];
+      if (!actions || indexOf('settlement-amount') === -1 || indexOf('settlement-status') === -1 ||
+        columns.some(({ label }) => /^(争议单号|dispute (?:no\.?|number|id))/i.test(label))) return;
+
+      const start = monthOf(valueOf('settlement-start'));
+      const end = monthOf(valueOf('settlement-end'));
+      const period = valueOf('settlement-period') || [...new Set([start, end].filter(Boolean))].join(' – ');
+      const amount = valueOf('settlement-amount');
+      const currency = valueOf('settlement-currency');
+      const money = amount && currency && !amount.includes(currency) ? amount + ' ' + currency : amount;
+
+      prepareRowDisclosure(row, actions.cellIndex, JSON.stringify([valueOf('settlement-number'), period]),
+        [period || '—', money, valueOf('settlement-business'), valueOf('settlement-status')]);
+    }
+
+    function prepareSettlementTables(isKnownPage) {
+      if (!contentMobile.matches) return;
+
+      const primaryLabel = /^(?:结算单号|争议单号|settlement (?:sheet )?(?:no\.?|number|id)|dispute (?:no\.?|number|id))/i;
+      const wideLabel = /^(?:申付单号|签约主体|开发者名称|payment (?:request )?(?:no\.?|id)|contract(?:ing)? (?:party|entity)|developer name)$/i;
+      const summaryFields = [
+        [/^(?:结算开始(?:时间|日期)|(?:settlement )?start date)/i, 'settlement-start'],
+        [/^(?:结算结束(?:时间|日期)|(?:settlement )?end date)/i, 'settlement-end'],
+        [/^(?:结算期间|结算周期|结算月份|settlement period|settlement month)/i, 'settlement-period'],
+        [/^(?:(?:本月|本期|当期)?结算金额|(?:current )?settlement amount)/i, 'settlement-amount'],
+        [/^(?:币种|currency)/i, 'settlement-currency'],
+        [/^(?:业务类型|business type)$/i, 'settlement-business'],
+        [/^(?:结算单?状态|settlement (?:sheet )?status)/i, 'settlement-status'],
+      ];
+      const controls = 'button, input, svg, aui-icon, nz-icon, nz-filter-trigger, .anticon, .ant-table-filter-trigger, .ant-table-column-sorter, [nz-dropdown], [nz-popover]';
+      const visibleCells = row => Array.from(row.cells).filter(cell =>
+        !cell.hidden && cell.style.display !== 'none' && !cell.matches('.ant-table-cell-scrollbar') &&
+        !cell.classList.contains('ant-table-expanded-row-fixed'));
+      const tableFor = node => node.closest('nz-table, .ant-table-wrapper') ?? node.closest('.ant-table') ?? node.closest('table');
+      const markedTables = new Set();
+      let foundSettlement = false;
+
+      for (const headerRow of contentDocument.querySelectorAll('thead > tr:last-child')) {
+        if (headerRow.closest('.ant-modal, .ant-popover')) continue;
+        const table = tableFor(headerRow);
+        if (markedTables.has(table)) continue;
+
+        const columns = visibleCells(headerRow).map(header => {
+          const copy = header.cloneNode(true);
+          copy.querySelectorAll(controls).forEach(control => control.remove());
+          const label = (copy.textContent.trim() || header.textContent.trim()).replace(/\s+/g, ' ');
+          const selection = header.matches('.ant-table-selection-column') || !!header.querySelector('input[type="checkbox"]');
+          const field = selection ? 'selection'
+            : primaryLabel.test(label) ? 'settlement-number'
+            : /^(操作|operation|actions?)$/i.test(label) ? 'actions'
+            : wideLabel.test(label) ? 'wide' : summaryFields.find(([pattern]) => pattern.test(label))?.[1] ?? '';
+          return { header, label, field };
+        });
+        if (!columns.some(column => column.field === 'settlement-number')) continue;
+        if (!isKnownPage && !columns.some(({ label }) =>
+          /结算开始时间|本月结算金额|结算状态|争议状态|settlement (?:status|amount|start)|dispute status/i.test(label))) continue;
+
+        foundSettlement = true;
+        const rows = Array.from(table.querySelectorAll('tbody > tr')).filter(row =>
+          tableFor(row) === table &&
+          !row.matches('.ant-table-expanded-row, .ant-table-placeholder, .ant-table-measure-row, .tr-expand, [hidden]'));
+        const dataRows = rows.map(row => ({ row, cells: visibleCells(row) }));
+        const matchedRows = dataRows.filter(({ cells }) => cells.length === columns.length);
+        // Leave desktop column sizing intact if the body and header could not be paired.
+        if (dataRows.some(({ cells }) => cells.length > 1 && cells.length !== columns.length)) {
+          table.removeAttribute('data-agc-card-table');
+          table.setAttribute('data-agc-settlement-scroll', '');
+          continue;
+        }
+
+        table.removeAttribute('data-agc-settlement-scroll');
+
+        const selectAll = columns.some(({ label }) => /[\u3400-\u9fff]/.test(label)) ? '全选' : 'Select all';
+        for (const { header, field } of columns) {
+          const selection = field === 'selection';
+          if (selection || header.querySelector(controls)) {
+            header.setAttribute('data-agc-card-tool', selection ? 'selection' : '');
+            if (selection) header.querySelector('label')?.setAttribute('data-agc-select-all', selectAll);
+          } else {
+            header.removeAttribute('data-agc-card-tool');
+          }
+        }
+
+        for (const { row, cells } of matchedRows) {
+          row.setAttribute('data-agc-settlement-row', '');
+          for (const [index, { label, field }] of columns.entries()) {
+            const cell = cells[index];
+            if (label) cell.setAttribute('data-agc-card-label', label);
+            else cell.removeAttribute('data-agc-card-label');
+            if (field) cell.setAttribute('data-agc-card-field', field);
+            else cell.removeAttribute('data-agc-card-field');
+          }
+          prepareSettlementDisclosure(row, cells, columns);
+        }
+        headerRow.setAttribute('data-agc-settlement-head', '');
+        table.setAttribute('data-agc-card-table', '');
+        markedTables.add(table);
+      }
+      return foundSettlement;
+    }
+
+    function prepareSettlementDates() {
+      if (!contentMobile.matches) return;
+      const rangeSelector = 'nz-range-picker, .ant-picker-range';
+      for (const presets of contentDocument.querySelectorAll('.ant-radio-group, nz-radio-group, .ant-btn-group')) {
+        if (!/过去[36]个月|近两个月|(?:last|past) [236] months/i.test(presets.textContent)) continue;
+        let presetPart = presets;
+        for (let layout = presets.parentElement; layout && !layout.querySelector('table'); layout = layout.parentElement) {
+          const rangePart = Array.from(layout.children).find(child =>
+            child !== presetPart && (child.matches(rangeSelector) || child.querySelector(rangeSelector)));
+          if (rangePart) {
+            layout.setAttribute('data-agc-settlement-date-layout', '');
+            rangePart.setAttribute('data-agc-settlement-date-part', '');
+            presetPart.setAttribute('data-agc-settlement-date-part', '');
+            presets.setAttribute('data-agc-settlement-presets', '');
+            break;
+          }
+          presetPart = layout;
+        }
+      }
+    }
+
+    const observedPlots = new Set();
+    const plotWidths = new WeakMap();
+    const plotObserver = new contentWindow.ResizeObserver(entries => {
+      if (html.getAttribute('data-agc-mobile-page') !== 'overview') return;
+      let notifyWindow = false;
+      for (const { target: plot } of entries) {
+        const width = plot.clientWidth;
+        if (!width || plotWidths.get(plot) === width) continue;
+        plotWidths.set(plot, width);
+
+        const chart = contentWindow.echarts?.getInstanceByDom?.(plot);
+        if (chart) {
+          if (chart.getWidth() !== width) chart.resize();
+        } else {
+          notifyWindow = true;
+        }
+      }
+
+      // AGC bundles may keep ECharts private and resize their charts on the window event.
+      if (notifyWindow) contentWindow.dispatchEvent(new contentWindow.Event('resize'));
+    });
+
+    function limitOverviewPadding(node) {
+      if (node.hasAttribute('data-agc-overview-inset')) return;
+      const style = contentWindow.getComputedStyle(node);
+      if (parseFloat(style.paddingInlineStart) >= 24 && parseFloat(style.paddingInlineEnd) >= 24) {
+        node.setAttribute('data-agc-overview-inset', '');
+      }
+    }
+
+    function prepareOverview() {
+      if (!contentMobile.matches && !observedPlots.size) return false;
+
+      const scope = shellPath.test(contentWindow.location.pathname)
+        ? contentDocument.querySelector('#app .analysis-detail > .main > .right')
+        : contentDocument.querySelector('#app') ?? contentDocument.body;
+      const plots = Array.from(scope?.querySelectorAll(chartSelector) ?? []);
+      const isTitle = node => /^(数据总览|data overview)$/i.test(node.textContent.trim());
+      const title = plots.length && (
+        Array.from(scope.querySelectorAll('h1, h2, h3, [class*="title" i], [role="heading"]')).find(isTitle) ??
+        Array.from(scope.querySelectorAll('strong, span, div')).find(isTitle)
+      );
+      if (!title) {
+        plotObserver.disconnect();
+        observedPlots.clear();
+        return false;
+      }
+
+      if (contentMobile.matches) {
+        for (let intro = title; intro !== scope && !intro.querySelector(chartSelector); intro = intro.parentElement) {
+          intro.setAttribute('data-agc-overview-intro', '');
+          limitOverviewPadding(intro);
+        }
+
+        const branches = new Map();
+        for (const plot of plots) {
+          plot.setAttribute('data-agc-overview-plot', '');
+          let hasHeader = false;
+          for (let child = plot; child !== scope; child = child.parentElement) {
+            child.setAttribute('data-agc-overview-path', '');
+            const parent = child.parentElement;
+            if (!branches.has(parent)) branches.set(parent, new Set());
+            branches.get(parent).add(child);
+
+            limitOverviewPadding(child);
+
+            const header = child.previousElementSibling;
+            if (!hasHeader && header && !header.querySelector(chartSelector) &&
+              /周环比|故障指标|week.over.week|fault metrics/i.test(header.textContent)) {
+              header.setAttribute('data-agc-overview-header', '');
+              hasHeader = true;
+            }
+          }
+        }
+
+        for (const [group, items] of branches) {
+          group.toggleAttribute('data-agc-overview-group', items.size > 1);
+          for (const item of items) item.toggleAttribute('data-agc-overview-item', items.size > 1);
+        }
+      }
+
+      for (const plot of observedPlots) {
+        if (plots.includes(plot)) continue;
+        plotObserver.unobserve(plot);
+        observedPlots.delete(plot);
+      }
+      for (const plot of plots) {
+        if (observedPlots.has(plot)) continue;
+        plotObserver.observe(plot);
+        observedPlots.add(plot);
+      }
+      return true;
+    }
+
+    function syncContentRoute() {
+      const route = contentWindow.location.hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, '').toLowerCase();
+
+      if (route === '/distribute/apptest/versionlist') {
+        html.setAttribute('data-agc-mobile-page', 'test-list');
+        prepareCards('test-list');
+        return;
+      }
+
+      if (route === '/distribute/pkgmanagement') {
+        html.setAttribute('data-agc-mobile-page', 'pkg-management');
+        prepareCards('pkg-management');
+        return;
+      }
+
+      if (route === '/distribute/agreement') {
+        html.setAttribute('data-agc-mobile-page', 'agreement');
+        prepareCards('agreement');
+        return;
+      }
+
+      if (route === '/distribute/appinfo/harmony') {
+        html.setAttribute('data-agc-mobile-page', 'app-info');
+        return;
+      }
+
+      const title = contentDocument.querySelector('.agc-page-header__title, .agc-page-header h1')?.textContent.trim();
+      if (route === '/distribute/apptest/testuser' || /^(测试用户|test users|тестовые пользователи)$/i.test(title ?? '')) {
+        html.setAttribute('data-agc-mobile-page', 'test-users');
+        if (contentMobile.matches) prepareTesterToolbar();
+        prepareCards('test-users');
+        return;
+      }
+      if (title === '测试版本列表' || title === 'Test versions') {
+        html.setAttribute('data-agc-mobile-page', 'test-list');
+        prepareCards('test-list');
+        return;
+      }
+
+      if (/^\/home(?:\/|$)/i.test(route) && contentDocument.querySelector(developerDashboard)) {
+        html.setAttribute('data-agc-mobile-page', 'developer-home');
+        prepareCards('developer-home');
+        return;
+      }
+
+      if (prepareOverview()) {
+        html.setAttribute('data-agc-mobile-page', 'overview');
+        return;
+      }
+
+      const isSettlement = settlementRoute.test(route) || !!contentDocument.querySelector('app-my-earning');
+      if (prepareSettlementTables(isSettlement) || isSettlement) {
+        html.setAttribute('data-agc-mobile-page', 'settlement');
+        prepareSettlementDates();
+        return;
+      }
+
+      if (prepareCards('refund')) {
+        html.setAttribute('data-agc-mobile-page', 'refund');
+        prepareRefundSearch();
+        return;
+      }
+
+      html.removeAttribute('data-agc-mobile-page');
+    }
+
+    let routeCheckQueued = false;
+    new MutationObserver(() => {
+      if (routeCheckQueued) return;
+
+      routeCheckQueued = true;
+      contentWindow.requestAnimationFrame(() => {
+        routeCheckQueued = false;
+        syncContentRoute();
+      });
+    }).observe(contentDocument.querySelector('#app') ?? html, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    contentWindow.addEventListener('hashchange', syncContentRoute);
+    contentMobile.addEventListener('change', syncContentRoute);
+    syncContentRoute();
+  }
+
+  if (contentPath.test(location.pathname) || financePath.test(location.pathname)) {
+    installContentLayout(document);
+    return;
+  }
+
+  if (!shellPath.test(location.pathname)) return;
+
+  addMobileStyle(`
+    #app .base-header-is-auth > .base-header-wrapper-new {
+      height: auto;
+      min-height: 60px;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      padding: 4px 8px 6px;
+    }
+
+    #app .base-header-wrapper-new > .image-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1 1 110px;
+      width: auto;
+      min-width: 0;
+      margin: 0;
+    }
+
+    #app .base-header-wrapper-new > .image-wrap > a,
+    #app .base-header-wrapper-new > .image-wrap .show-logo {
+      max-width: 100%;
+      height: auto;
+    }
+
+    #app .base-header-wrapper-new > .right {
+      order: 1;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px 6px;
+      height: auto;
+      min-height: 36px;
+      max-width: 100%;
+      margin: 0;
+    }
+
+    #app .base-header-wrapper-new > .right > * {
+      margin-inline: 0 !important;
+    }
+
+    #app .base-header-wrapper-new > .header-container {
+      order: 3;
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+
+    #app .base-header-wrapper-new > .header-container:not(:has(.announcement-bar, .unrealname-notice)) {
+      display: none;
+    }
+
+    #app .base-header-wrapper-new > .left {
+      order: 2;
+      flex: 1 0 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 3px;
+      gap: 2px;
+      box-sizing: border-box;
+      align-items: stretch;
+    }
+
+    #app .base-header-wrapper-new > .left > a {
+      flex: 1 1 0;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      min-width: 0;
+      min-height: 38px;
+      height: auto;
+      padding: 4px;
+      margin: 0;
+      box-sizing: border-box;
+    }
+
+    #app .base-header-wrapper-new > .left > a.agent-icon {
+      flex-grow: 1.55;
+    }
+
+    #app .base-header-wrapper-new > .left > a > span {
+      width: auto;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    #app .base-header-wrapper-new .search_icon:not(.open) {
+      position: static;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    #app .base-header-wrapper-new > .right:has(.search-wrap:is(.open, .closing)),
+    #app .base-header-wrapper-new .menu-search:has(.search-wrap:is(.open, .closing)) {
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+
+    #app .base-header-wrapper-new .menu-search :is(.search-wrap, .search-center):is(.open, .closing) {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    @media (max-width: 480px) {
+      #app .base-header-wrapper-new .user-box .user-info {
+        display: none;
+      }
+
+      #app .base-header-wrapper-new .user-box .user-image {
+        margin-inline: 0;
+      }
+    }
+
+    #app .container > header.header:has(.base-header-wrapper-new) + .main {
+      margin-block-start: var(--agc-mobile-header-extra, 0px);
+      min-height: 0;
+    }
+
+    .agc-mobile-nav-toggle {
+      position: absolute;
+      inset: 4px auto auto 8px;
+      z-index: 3;
+      min-height: 40px;
+      padding: 0 14px;
+      color: #0957aa;
+      background: #fff;
+      border: 1px solid #d8e4f1;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    [data-agc-mobile-shell] {
+      position: relative;
+      min-width: 0;
+    }
+
+    [data-agc-mobile-shell] > .right {
+      box-sizing: border-box;
+      min-width: 0;
+      padding-top: 48px;
+      max-height: calc(100vh - var(--agc-mobile-content-top, 0px));
+      max-height: calc(100dvh - var(--agc-mobile-content-top, 0px));
+    }
+
+    [data-agc-mobile-shell] .base-footer {
+      display: flex !important;
+      justify-content: flex-start;
+      gap: 16px;
+      flex: 0 0 auto;
+      min-width: 0;
+      padding: 8px 12px !important;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    [data-agc-mobile-shell] .base-footer__left,
+    [data-agc-mobile-shell] .base-footer__right {
+      flex-shrink: 0;
+      margin: 0 !important;
+    }
+
+    [data-agc-mobile-shell] .base-footer .link-group {
+      min-width: 0;
+    }
+
+    [data-agc-mobile-shell] > .fold-menu-icon,
+    [data-agc-mobile-shell]:not([data-agc-mobile-nav-open]) > .left-menu-wrap {
+      display: none !important;
+    }
+
+    [data-agc-mobile-shell][data-agc-mobile-nav-open] > .left-menu-wrap {
+      position: absolute;
+      z-index: 2;
+      inset: 48px auto 0 0;
+      width: min(288px, 90vw) !important;
+      height: auto !important;
+      display: flex !important;
+      background: #fff;
+      box-shadow: 4px 0 16px rgb(0 0 0 / 16%);
+    }
+  `);
+
+  const phone = window.matchMedia(mobile);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'agc-mobile-nav-toggle';
+  toggle.setAttribute('aria-controls', 'agc-mobile-app-navigation');
+
+  let topBar;
+  const topBarObserver = new ResizeObserver(() => updateHeaderSpace(layout));
+
+  let layout;
+  let contentFrame;
+  let settlementFrame;
+  let menu;
+  let lastRoute;
+  let queued = false;
+
+  function setMenuOpen(open) {
+    if (!layout) return;
+
+    layout.toggleAttribute('data-agc-mobile-nav-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    const label = layout.parentElement?.matches('.common-page-wrapper') ? '开发者导航' : '应用导航';
+    toggle.textContent = open ? '收起导航' : '☰ ' + label;
+  }
+
+  toggle.addEventListener('click', () => {
+    setMenuOpen(!layout.hasAttribute('data-agc-mobile-nav-open'));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && layout?.hasAttribute('data-agc-mobile-nav-open')) {
+      setMenuOpen(false);
+      toggle.focus();
+    }
+  });
+
+  function installCurrentContentFrame() {
+    const frameDocument = contentFrame?.contentDocument;
+    if (frameDocument?.location && (contentFrame === settlementFrame ||
+      frameDocument.location.pathname.startsWith('/consumer/cn/service/') ||
+      financePath.test(frameDocument.location.pathname))) {
+      installContentLayout(frameDocument);
+    }
+  }
+
+  function syncContentFrame(nextFrame) {
+    if (nextFrame === contentFrame) return;
+
+    contentFrame?.removeEventListener('load', installCurrentContentFrame);
+    contentFrame = nextFrame;
+    contentFrame?.addEventListener('load', installCurrentContentFrame);
+    installCurrentContentFrame();
+  }
+
+  function updateHeaderSpace(appLayout) {
+    const extra = topBar ? Math.max(0, topBar.offsetHeight - 60) : 0;
+    document.documentElement.style.setProperty('--agc-mobile-header-extra', extra + 'px');
+    if (!topBar) appLayout?.style.removeProperty('--agc-mobile-content-top');
+    if (appLayout && topBar) {
+      const top = Math.max(0, appLayout.getBoundingClientRect().top);
+      appLayout.style.setProperty('--agc-mobile-content-top', top + 'px');
+    }
+  }
+
+  function syncNavigation() {
+    queued = false;
+    const route = location.hash;
+    if (route !== lastRoute) {
+      lastRoute = route;
+      setMenuOpen(false);
+    }
+
+    const isAppDetail = /^#\/app(?:[/?]|$)/i.test(route);
+    const developerLayout = phone.matches && /^#\/home(?:[/?]|$)/i.test(route)
+      ? document.querySelector('#app .common-page-wrapper > .main')
+      : null;
+    const dashboard = developerLayout?.querySelector('.console-container > .over-view');
+    const developerFrame = developerLayout?.querySelector(':scope > .right iframe#mainIframeView');
+    const isSettlement = settlementRoute.test(developerFrame?.src ?? '') ||
+      !!developerLayout?.querySelector(':scope > .right app-my-earning') ||
+      Array.from(developerLayout?.querySelectorAll('.left-menu-wrap .el-menu-item.is-active') ?? [])
+        .some(item => /^(收益结算|revenue settlement|earnings settlement)$/i.test(item.textContent.trim()));
+    const nextLayout = isAppDetail && phone.matches
+      ? document.querySelector('#app .analysis-detail > .main')
+      : dashboard || isSettlement ? developerLayout : null;
+    const nextMenu = nextLayout?.querySelector(':scope > .left-menu-wrap');
+    const nextTopBar = phone.matches ? document.querySelector('#app .base-header-is-auth > .base-header-wrapper-new') : null;
+    if (nextTopBar !== topBar) {
+      topBarObserver.disconnect();
+      topBar = nextTopBar;
+      if (topBar) topBarObserver.observe(topBar);
+    }
+    updateHeaderSpace(nextLayout);
+
+    // Some userscript managers only run in the top-level console document.
+    const previousSettlementFrame = settlementFrame;
+    settlementFrame = isSettlement ? developerFrame : null;
+    syncContentFrame(nextLayout?.querySelector('iframe#mainIframeView'));
+    if (settlementFrame && settlementFrame !== previousSettlementFrame) installCurrentContentFrame();
+    if (dashboard || (isSettlement && !contentFrame) ||
+      (!contentFrame && nextLayout?.querySelector(':scope > .right ' + chartSelector))) {
+      installContentLayout(document);
+    }
+
+    if (nextLayout === layout && nextMenu === menu && (!layout || toggle.parentNode === layout)) return;
+
+    toggle.remove();
+    layout?.removeAttribute('data-agc-mobile-shell');
+    layout?.removeAttribute('data-agc-mobile-nav-open');
+    if (menu?.id === 'agc-mobile-app-navigation') menu.removeAttribute('id');
+
+    layout = nextMenu ? nextLayout : null;
+    menu = nextMenu;
+    if (!layout) return;
+
+    if (!menu.id) menu.id = 'agc-mobile-app-navigation';
+    toggle.setAttribute('aria-controls', menu.id);
+    setMenuOpen(false);
+    layout.setAttribute('data-agc-mobile-shell', '');
+    layout.prepend(toggle);
+  }
+
+  function scheduleNavigation() {
+    if (queued) return;
+
+    queued = true;
+    window.requestAnimationFrame(syncNavigation);
+  }
+
+
+  new MutationObserver(scheduleNavigation).observe(document.querySelector('#app') ?? document.body, {
+    childList: true,
+    subtree: true,
+  });
+  window.addEventListener('hashchange', scheduleNavigation);
+  phone.addEventListener('change', scheduleNavigation);
+  syncNavigation();
+})();
