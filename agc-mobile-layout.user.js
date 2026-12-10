@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.11
-// @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
+// @version      0.13.12
+// @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务、应用信息和版本信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/contentmp/VersionManagement/*
@@ -70,7 +70,7 @@
       }
 
       [data-agc-mobile-page] .agc-page-header__right,
-      [data-agc-mobile-page="app-info"] .agc-page-header__right > div {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .agc-page-header__right > div {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
@@ -87,7 +87,7 @@
         min-width: 0;
       }
 
-      :is([data-agc-mobile-page="test-list"], [data-agc-mobile-page="pkg-management"], [data-agc-mobile-page="test-users"], [data-agc-mobile-page="agreement"]) .agc-page-header__main {
+      :is([data-agc-mobile-page="test-list"], [data-agc-mobile-page="pkg-management"], [data-agc-mobile-page="test-users"], [data-agc-mobile-page="agreement"], [data-agc-mobile-page="version-detail"]) .agc-page-header__main {
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 8px;
@@ -1434,6 +1434,97 @@
       [data-agc-mobile-page] .el-dialog__footer {
         padding-inline: 14px !important;
       }
+      [data-agc-mobile-page="version-detail"] .agc-page-header__title .head-text {
+        word-break: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item {
+        padding-block: 16px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #state-diagram-auto .step-container {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #state-diagram-auto .with-divide::after {
+        display: none;
+      }
+
+      [data-agc-mobile-page="version-detail"] #state-diagram-auto .step-container > div {
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #state-diagram-auto .version-list {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="version-detail"] #state-diagram-auto .el-icon {
+        flex-shrink: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item .el-form-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item .el-form-item__label {
+        width: auto !important;
+        height: auto;
+        justify-content: flex-start;
+        padding: 0;
+        text-align: start;
+        line-height: 1.4;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item .el-form-item__content {
+        min-width: 0;
+        max-width: 100%;
+        margin-inline-start: 0 !important;
+        gap: 4px 8px;
+        line-height: 1.55;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item :is(.el-input, .el-select, .el-textarea, .table-wrap) {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item .table-wrap {
+        margin-inline-end: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] .version-content-item .text-tip {
+        margin-inline-start: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #app-package-auto [data-agc-card-table] td[data-agc-card-field="file"] {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+
+      [data-agc-mobile-page="version-detail"] #app-package-auto [data-agc-card-table]
+        .el-table__row:has(> td[data-agc-card-field="selection"]) > td[data-agc-card-field="file"] {
+        padding-inline-start: 36px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #app-package-auto [data-agc-card-table]
+        :is(.manager-name-overflow, .file-name-overflow) {
+        width: auto;
+        max-width: 100%;
+        overflow: visible;
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: anywhere;
+      }
+
       [data-agc-mobile-page="app-info"] .agc-fixed-layout-content {
         padding: 12px 14px !important;
       }
@@ -1909,16 +2000,19 @@
       if (!contentMobile.matches) return;
 
       const isPackagePage = page === 'pkg-management';
+      const isReleaseVersion = page === 'version-detail';
       const isTesterPage = page === 'test-users';
       const isAgreementPage = page === 'agreement';
       const isRefundPage = page === 'refund';
       const isDeveloperHome = page === 'developer-home';
       const selector = isDeveloperHome ? '.overall-app-publish .app-publish-table .el-table'
+        : isReleaseVersion ? '#app-package-auto .el-table'
         : page === 'test-list' ? '.main-container .list-container > .single-border-table'
         : isTesterPage || isRefundPage ? '.el-table' : '.agc-fixed-layout-content .el-table';
       const fields = {
         'test-list': versionFields,
         'pkg-management': packageFields,
+        'version-detail': packageFields,
         'test-users': testerFields,
         agreement: agreementFields,
         refund: refundFields,
@@ -1926,7 +2020,7 @@
 
       let matchedTable = false;
       for (const table of contentDocument.querySelectorAll(selector)) {
-        if ((isTesterPage || isRefundPage) && table.closest('.el-dialog, .el-popper')) continue;
+        if ((isTesterPage || isRefundPage || isReleaseVersion) && table.closest('.el-dialog, .el-popper')) continue;
         const headers = Array.from(table.querySelectorAll('.el-table__header thead th:not(.gutter)'));
         const columns = headers.map((header, index) => {
           const label = readColumnLabel(header);
@@ -1941,6 +2035,7 @@
           'developer-home': columns.length === developerAppFields.length && headers[0]?.classList.contains('search-col'),
           'test-list': columns.some(column => column.field === 'version'),
           'pkg-management': columns[0]?.field === 'file' && columns[1]?.field === 'bundle-name' && columns[2]?.label,
+          'version-detail': columns.some(column => column.field === 'file') && columns.some(column => column.field === 'build'),
           'test-users': testerIndex !== undefined,
           agreement: columns[0]?.field === 'agreement-id' && columns[1]?.field === 'agreement-name',
           refund: columns.some(column => column.field === 'refund-number') &&
@@ -2223,6 +2318,12 @@
       if (route === '/distribute/apptest/versionlist') {
         html.setAttribute('data-agc-mobile-page', 'test-list');
         prepareCards('test-list');
+        return;
+      }
+
+      if (route === '/distribute/appversion/harmony') {
+        html.setAttribute('data-agc-mobile-page', 'version-detail');
+        prepareCards('version-detail');
         return;
       }
 
