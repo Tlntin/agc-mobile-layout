@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.12
+// @version      0.13.13
 // @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务、应用信息和版本信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -1616,30 +1616,174 @@
         margin: 0;
       }
 
-      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .multimedia-container > .label {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .multimedia-container > .label {
         display: block;
         float: none;
         width: auto;
+        margin-block-end: 8px;
         padding: 0;
+        font-weight: 600;
         line-height: 1.5;
         text-align: start;
       }
 
-      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .multimedia-container .appinfo-tab-container {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .multimedia-container > .appinfo-tab-container {
+        width: 100%;
         min-width: 0;
-        margin-inline-start: 0;
+        margin-inline-start: 0 !important;
       }
 
-      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .appinfo-tab-container .el-tabs__item {
-        min-width: 0;
-        height: 44px;
-        justify-content: center;
-        padding: 0 14px;
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #AppInfoScreenShots {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
       }
 
-      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .appinfo-tab-container .el-tabs__item::before,
-      [data-agc-mobile-page="app-info"] #AppInfoLocalBaseInfoSection .appinfo-tab-container .el-tabs__item::after {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) #AppInfoScreenShots > .el-form-item__label {
+        flex: none;
+        width: auto !important;
+        height: auto;
+        padding: 0;
+        justify-content: flex-start;
+        text-align: start;
+        line-height: 1.4;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) #AppInfoScreenShots > .el-form-item__content {
+        display: block;
+        min-width: 0;
+        margin-inline-start: 0 !important;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__nav {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        transform: none !important;
+        transition: none;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__nav-wrap.is-scrollable {
+        padding-inline: 0;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) :is(.el-tabs__nav-prev, .el-tabs__nav-next, .el-tabs__active-bar),
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item::before,
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item::after {
         display: none;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 44px;
+        height: auto;
+        justify-content: center;
+        padding: 6px 8px !important;
+        text-align: center;
+        white-space: normal;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) #AppInfoScreenShots .el-tabs .el-tabs__nav {         display: grid;         grid-template-columns: repeat(2, minmax(0, 1fr));       }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item.is-active {
+        box-shadow: inset 0 -2px 0 var(--el-color-primary, #007dff);
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) #AppInfoScreenShots .el-radio-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) #AppInfoScreenShots .el-radio {
+        margin: 0;
+        min-height: 36px;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots div:has(> .appinfo-screenshots-container) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots div:has(> .appinfo-screenshots-container > :is(.vertical, .square, .cockpitVertical)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots div:has(> .appinfo-screenshots-container) > :not(.appinfo-screenshots-container) {
+        grid-column: 1 / -1;
+        min-width: 0;
+        margin-block-start: 0;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container {
+        display: block;
+        min-width: 0;
+        margin: 0;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader {
+        --agc-preview-ratio: 16 / 9;
+        width: 100%;
+        height: auto;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container.ratio-pad .appinfo-screenshots-uploader, :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader.cockpitHorizontal {
+        --agc-preview-ratio: 3 / 2;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader.vertical {
+        --agc-preview-ratio: 9 / 16;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container.ratio-pad .appinfo-screenshots-uploader.vertical, :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader.square {
+        --agc-preview-ratio: 1;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader.cockpitVertical {
+        --agc-preview-ratio: 2 / 3;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader .el-upload {
+        width: 100%;
+        height: auto;
+        aspect-ratio: var(--agc-preview-ratio);
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-screenshots-container .appinfo-screenshots-uploader img.avatar {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .app-multiple-upload {
+        min-height: 0;
+        padding: 8px;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .app-multiple-upload div:has(> .upload-item) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .app-multiple-upload .upload-item {
+        float: none;
+        flex: 0 0 calc((100% - 8px) / 2);
+        min-width: 0;
+        height: auto;
+        margin: 0;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-multiple-upload-box {
+        height: auto;
+      }
+
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container #pane-screenShots .appinfo-multiple-upload-box .upload-img {
+        display: block;
+        width: 100%;
+        height: auto;
       }
 
       [data-agc-mobile-page="app-info"] .form-item-upload-icon .el-form-item__content > .d-inline-block {
@@ -1679,17 +1823,17 @@
         aspect-ratio: 1;
       }
 
-      [data-agc-mobile-page="app-info"] .appinfo-upload-container :is(.appinfo-screenshots-container, .appinfo-recdimg-container) {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container :is(.appinfo-screenshots-container, .appinfo-recdimg-container) {
         max-width: 100%;
         margin-inline-end: 0;
       }
 
-      [data-agc-mobile-page="app-info"] .appinfo-upload-container :is(.el-upload, .avatar, .video-frame-error) {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container :is(.el-upload, .avatar, .video-frame-error) {
         box-sizing: border-box;
         max-width: 100%;
       }
 
-      [data-agc-mobile-page="app-info"] .appinfo-upload-container img.avatar {
+      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) .appinfo-upload-container img.avatar {
         object-fit: contain;
       }
     `, contentDocument);
