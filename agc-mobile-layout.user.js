@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.8
+// @version      0.13.9
 // @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务和应用信息适配窄屏。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -878,8 +878,81 @@
         min-width: 0;
       }
 
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 2px 0 8px;
+      }
+
       [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header th[data-agc-card-tool] {
         padding: 0;
+        overflow: visible;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header th[data-agc-card-tool] :is(.cell, .cell > div, .el-dropdown) {
+        width: 100%;
+        min-width: 0;
+        padding: 0;
+        margin: 0;
+        overflow: visible;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header th[data-agc-card-tool] .cell::before {
+        display: none;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header :is(.agc-table-filter__label, .agc-table-filter_dropdown-slot) {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        height: auto !important;
+        padding: 5px 4px;
+        border: 1px solid #bfccdb;
+        border-radius: 7px;
+        background-color: #f4f7fb;
+        color: #1e344c;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header .agc-table-filter__label > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header :is(.agc-table-filter__icon-down, .agc-table-filter__icon-filter) {
+        position: static;
+        transform: none;
+        flex: 0 0 16px;
+        width: 16px;
+        height: 16px;
+        margin: 0 !important;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header :is(.filter-active-text, .filter-active-icon)
+        :is(.agc-table-filter__label, .agc-table-filter_dropdown-slot),
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header :is(.agc-table-filter__label, .agc-table-filter_dropdown-slot)[aria-expanded="true"] {
+        border-color: #3783cf;
+        background-color: #eaf4ff;
+        color: #075aaf;
+      }
+
+      [data-agc-mobile-page="developer-home"] #app .app-publish-table [data-agc-card-table] .el-table__header :is(.agc-table-filter__label, .agc-table-filter_dropdown-slot):focus-visible {
+        outline: 2px solid #1267bb !important;
+        outline-offset: -2px;
       }
 
       [data-agc-mobile-page="developer-home"] #app .todo-card .todo-list .todo-empty {
