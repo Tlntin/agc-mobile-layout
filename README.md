@@ -4,7 +4,10 @@
 
 ## 安装
 
-1. 使用支持用户脚本的浏览器，例如 [Aira 浏览器](https://appgallery.huawei.com/app/detail?id=com.aira.browser&channelId=SHARE&source=appshare)。也可以在浏览器中安装 Tampermonkey 或其他支持 `GM_addStyle` 的用户脚本管理器。
+1. 安装支持用户脚本的浏览器，例如 [Aira 浏览器](https://appgallery.huawei.com/app/detail?id=com.aira.browser&channelId=SHARE&source=appshare)。也可以在现有浏览器中安装油猴（Tampermonkey）插件。
+
+   **注**　目前仅测试过 Aira 浏览器和安装了油猴插件的浏览器。其他浏览器即使能安装用户脚本，也可能存在兼容性问题。
+
 2. 用浏览器打开以下任一安装源，在脚本管理器中确认安装或更新。
 
    - [GitHub 源](https://raw.githubusercontent.com/Tlntin/agc-mobile-layout/refs/heads/main/agc-mobile-layout.user.js)
