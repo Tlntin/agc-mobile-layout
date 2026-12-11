@@ -82,3 +82,14 @@
 ```sh
 node --check agc-mobile-layout.user.js
 ```
+
+## 支持项目
+
+如果这个脚本帮你在手机上少横滑几次，欢迎点颗 ⭐ 支持一下。[GitHub 仓库](https://github.com/Tlntin/agc-mobile-layout)
+
+<a href="https://www.star-history.com/?type=date&amp;repos=Tlntin%2Fagc-mobile-layout">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Tlntin/agc-mobile-layout&amp;type=Date&amp;theme=dark">
+    <img src="https://api.star-history.com/svg?repos=Tlntin/agc-mobile-layout&amp;type=Date" alt="华为 AGC 移动端布局的 GitHub 星标趋势图">
+  </picture>
+</a>
