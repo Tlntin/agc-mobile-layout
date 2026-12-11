@@ -83,6 +83,16 @@
 node --check agc-mobile-layout.user.js
 ```
 
+## 你可能感兴趣的其它 App
+
+这三款 App 均有 HarmonyOS 版。点击图标可打开华为应用市场。
+
+| 应用 | 一句话介绍 | 官网 | 下载 |
+| :---: | --- | :---: | :---: |
+| <a href="https://appgallery.huawei.com/app/detail?id=com.tlntin.sonawave&amp;channelId=SHARE&amp;source=appshare"><img src="img/apps/sonawave.png" width="48" alt="在华为应用市场查看听澜盒"></a><br>**听澜盒** | 多音源音乐播放器，支持鸿蒙、安卓、Windows、macOS 和 Linux，可连接 Navidrome、Emby、Jellyfin 等音乐库，也能播放本地音乐。 | [官网](https://music.http5.cn/) | [下载](https://music.http5.cn/#download) |
+| <a href="https://appgallery.huawei.com/app/detail?id=com.tlntin.frp&amp;channelId=SHARE&amp;source=appshare"><img src="img/apps/frp.png" width="48" alt="在华为应用市场查看 frp 助手"></a><br>**frp 助手** | 鸿蒙版 frp 内网穿透工具，支持导入多套配置、一键启停和查看实时日志，配置和日志保存在本机。 | [官网](https://frp.http5.cn/) | [下载](https://appgallery.huawei.com/app/detail?id=com.tlntin.frp&channelId=SHARE&source=appshare) |
+| <a href="https://appgallery.huawei.com/app/detail?id=com.tlntin.homecloudbox&amp;channelId=SHARE&amp;source=appshare"><img src="img/apps/home-cloud-box.png" width="48" alt="在华为应用市场查看栖云盒"></a><br>**栖云盒** | 鸿蒙端的 Home Assistant 管理应用，可在手机上查看和控制智能家居设备。 | [官网](https://box.http5.cn/) | [下载](https://appgallery.huawei.com/app/detail?id=com.tlntin.homecloudbox&channelId=SHARE&source=appshare) |
+
 ## 支持项目
 
 如果这个脚本帮你在手机上少横滑几次，欢迎点颗 ⭐ 支持一下。[GitHub 仓库](https://github.com/Tlntin/agc-mobile-layout)
