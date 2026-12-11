@@ -2,7 +2,17 @@
 
 用于华为 HarmonyOS 开发者中心的用户脚本，让窄屏上的导航、表格和图表更容易查看和操作。脚本在宽度不超过 760 px 时启用适配，以触屏等粗指针为主要输入的设备，适配宽度上限为 950 px。
 
-[查看安装步骤](#安装)
+## 安装
+
+1. 使用支持用户脚本的浏览器，例如 [Aira 浏览器](https://appgallery.huawei.com/app/detail?id=com.aira.browser&channelId=SHARE&source=appshare)。也可以在浏览器中安装 Tampermonkey 或其他支持 `GM_addStyle` 的用户脚本管理器。
+2. 用浏览器打开以下任一安装源，在脚本管理器中确认安装或更新。
+
+   - [GitHub 源](https://raw.githubusercontent.com/Tlntin/agc-mobile-layout/refs/heads/main/agc-mobile-layout.user.js)
+   - [GitHub 国内镜像源](https://v4.gh-proxy.org/https://github.com/Tlntin/agc-mobile-layout/blob/main/agc-mobile-layout.user.js)
+   - [GitCode 镜像源](https://raw.gitcode.com/Tlntin/agc-mobile-layout/raw/main/agc-mobile-layout.user.js)
+
+   如果浏览器直接显示源码，从 [脚本文件](./agc-mobile-layout.user.js) 复制完整内容到脚本管理器，保存并启用。
+3. 打开 [HarmonyOS 开发者中心](https://developer.huawei.com/consumer/cn/hdc-console)，刷新页面。也可以用桌面浏览器的设备模拟模式预览窄屏布局。
 
 ## 适配前后对比
 
@@ -45,18 +55,6 @@
 | 适配前 | 适配后 |
 | --- | --- |
 | <img src="img/before/005.jpg" alt="适配前，素材管理区被挤在屏幕右侧" width="280"> | <img src="img/after/005.jpg" alt="适配后，设备和素材页签按窄屏排列，竖版截图双列预览" width="280"> |
-
-## 安装
-
-1. 使用支持用户脚本的浏览器，例如 [Aira 浏览器](https://appgallery.huawei.com/app/detail?id=com.aira.browser&channelId=SHARE&source=appshare)。也可以在浏览器中安装 Tampermonkey 或其他支持 `GM_addStyle` 的用户脚本管理器。
-2. 用浏览器打开以下任一安装源，在脚本管理器中确认安装或更新。
-
-   - [GitHub 源](https://raw.githubusercontent.com/Tlntin/agc-mobile-layout/refs/heads/main/agc-mobile-layout.user.js)
-   - [GitHub 国内镜像源](https://v4.gh-proxy.org/https://github.com/Tlntin/agc-mobile-layout/blob/main/agc-mobile-layout.user.js)
-   - [GitCode 镜像源](https://raw.gitcode.com/Tlntin/agc-mobile-layout/raw/main/agc-mobile-layout.user.js)
-
-   如果浏览器直接显示源码，从 [脚本文件](./agc-mobile-layout.user.js) 复制完整内容到脚本管理器，保存并启用。
-3. 打开 [HarmonyOS 开发者中心](https://developer.huawei.com/consumer/cn/hdc-console)，刷新页面。也可以用桌面浏览器的设备模拟模式预览窄屏布局。
 
 ## 支持的页面
 
