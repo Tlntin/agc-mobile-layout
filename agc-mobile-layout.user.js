@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.14.1
+// @version      0.14.2
 // @description  仅在浏览器本地调整华为 AGC 页面布局，不收集、不上传用户数据。为手机适配导航、应用管理、版本提交、商店素材、测试、结算和退款等页面。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -42,6 +42,10 @@
     if (!contentWindow || !html || !contentDocument.head || html.hasAttribute('data-agc-mobile-amp-ready')) return;
 
     html.setAttribute('data-agc-mobile-amp-ready', '');
+    const wrappingTabs = ':is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) ' +
+      ':is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs, #privacy-label-auto .privacy-label-content)';
+    const featureRow = ':is([data-agc-mobile-page="version-detail"], [data-agc-mobile-page="app-info"]) ' +
+      '.cs-flex-start-top:has(> .el-textarea > :is(#AppInfoNewFeaturesInputBox, #FormalVersionNewFeaturesInputBox))';
     addMobileStyle(`
       [data-agc-mobile-page] .agc-fixed-layout {
         margin: 0 8px !important;
@@ -1583,6 +1587,97 @@
         margin-inline-start: 0;
       }
 
+      /* The release notes editor and its optional template/copy panel share a desktop row. */
+      ${featureRow} {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+        gap: 8px;
+      }
+
+      ${featureRow} > .el-textarea {
+        width: 100%;
+      }
+
+      ${featureRow} > .el-textarea > textarea {
+        field-sizing: content;
+        min-height: 12em !important;
+        overflow-wrap: anywhere;
+      }
+
+      ${featureRow} > .el-textarea > .el-input__count {
+        position: static;
+        display: block;
+        margin-top: 4px;
+        text-align: end;
+        line-height: 1.4;
+      }
+
+      ${featureRow} > :is(.ai-expansion, .copy-from-last-version) {
+        min-width: 0;
+        min-height: 0;
+        margin-left: 0;
+        padding: 10px 12px;
+      }
+
+      ${featureRow} > [data-agc-template-hint] > p:first-child {
+        display: none;
+      }
+
+      ${featureRow} > [data-agc-template-hint]::before {
+        display: block;
+        content: attr(data-agc-template-hint);
+        margin-bottom: 6px;
+      }
+
+      ${featureRow} .model-list {
+        gap: 8px;
+      }
+
+      ${featureRow} .model-item {
+        min-width: 0 !important;
+        max-width: 100%;
+        min-height: 38px;
+        height: auto;
+        margin: 0 0 4px;
+        padding: 6px 12px;
+        line-height: 1.4;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      [data-agc-mobile-page="version-detail"] .distribute-form .delegate-language-tip {
+        flex-wrap: wrap;
+        max-width: 100%;
+      }
+
+      [data-agc-mobile-page="version-detail"] #contact-info-auto .contact-form .el-form-item__content > div,
+      [data-agc-mobile-page="version-detail"] #contact-info-auto .input-contact {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="version-detail"] #contact-info-auto .el-input__wrapper {
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #contact-info-auto .el-input-group__prepend {
+        padding-inline: 10px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #contact-info-auto .d-flex:has(> .send-code-button) {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-right: 0 !important;
+      }
+
+      [data-agc-mobile-page="version-detail"] #contact-info-auto .d-flex:has(> .send-code-button) > :is(.el-input, .el-button) {
+        margin-inline: 0 !important;
+        max-width: 100%;
+      }
+
       /* Keep the local time and help icon together, with the UTC equivalent below. */
       [data-agc-mobile-page="version-detail"] #release-schedule-auto .el-form-item__content > .d-flex {
         width: 100%;
@@ -1652,6 +1747,66 @@
         display: block;
         line-height: 1.5;
         white-space: normal;
+      }
+
+      /* Privacy tables normally scroll inside a 480px panel. Let the page scroll instead. */
+      [data-agc-mobile-page="version-detail"] #privacy-label-auto [data-agc-card-table="privacy"],
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"]
+        :is(.el-table__inner-wrapper, .el-table__body-wrapper, .el-scrollbar, .el-scrollbar__wrap) {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"]
+        :is(.el-table__header-wrapper, .el-scrollbar__bar) {
+        display: none;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] .el-table__empty-block {
+        width: 100% !important;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] .el-table__body .el-table__row {
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr);
+        gap: 8px 12px;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] td:first-child .cell {
+        min-width: 24px;
+        border-radius: 6px;
+        background: #e3edff;
+        color: #215ba8;
+        font-weight: 600;
+        text-align: center;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] td:nth-child(n+4) {
+        grid-column: 1 / -1;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] td:nth-child(5) {
+        justify-self: end;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] td:nth-child(5) .el-button {
+        min-height: 40px;
+        padding-inline: 12px;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] .el-table__body td[data-agc-privacy-value=""],
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] td[data-agc-privacy-value] .el-input {
+        display: none;
+      }
+
+      [data-agc-mobile-page="version-detail"] [data-agc-card-table="privacy"] td[data-agc-privacy-value]::after {
+        content: attr(data-agc-privacy-value);
+        display: block;
+        color: #222;
+        font-size: 14px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
       }
 
       [data-agc-mobile-page="version-detail"] #app-package-auto [data-agc-card-table] td[data-agc-card-field="file"] {
@@ -1804,7 +1959,7 @@
         margin-inline-start: 0 !important;
       }
 
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__nav {
+      ${wrappingTabs} .el-tabs__nav {
         display: flex;
         flex-wrap: wrap;
         width: 100%;
@@ -1812,17 +1967,17 @@
         transition: none;
       }
 
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__nav-wrap.is-scrollable {
+      ${wrappingTabs} .el-tabs__nav-wrap.is-scrollable {
         padding-inline: 0;
       }
 
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) :is(.el-tabs__nav-prev, .el-tabs__nav-next, .el-tabs__active-bar),
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item::before,
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item::after {
+      ${wrappingTabs} :is(.el-tabs__nav-prev, .el-tabs__nav-next, .el-tabs__active-bar),
+      ${wrappingTabs} .el-tabs__item::before,
+      ${wrappingTabs} .el-tabs__item::after {
         display: none;
       }
 
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item {
+      ${wrappingTabs} .el-tabs__item {
         flex: 1 1 auto;
         min-width: 0;
         min-height: 44px;
@@ -1835,7 +1990,7 @@
 
       :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) #AppInfoScreenShots .el-tabs .el-tabs__nav {         display: grid;         grid-template-columns: repeat(2, minmax(0, 1fr));       }
 
-      :is([data-agc-mobile-page="app-info"], [data-agc-mobile-page="version-detail"]) :is(.appinfo-tab-container, #AppInfoScreenShots .el-tabs) .el-tabs__item.is-active {
+      ${wrappingTabs} .el-tabs__item.is-active {
         box-shadow: inset 0 -2px 0 var(--el-color-primary, #007dff);
       }
 
@@ -2289,6 +2444,45 @@
       loadVisibleAppPage();
     }
 
+    let privacySection = null;
+    let privacyFrame = null;
+    const privacyObserver = new MutationObserver(() => {
+      // Vue may populate input.value after inserting a row, without changing the HTML attribute.
+      if (privacyFrame !== null) return;
+      privacyFrame = contentWindow.requestAnimationFrame(() => {
+        privacyFrame = null;
+        if (privacySection) preparePrivacyCards();
+      });
+    });
+
+    function preparePrivacyCards() {
+      // Summary and business tabs share the first four columns. Only editable tabs
+      // have a fifth column with a native Delete button. Leave that control intact.
+      for (const table of privacySection.querySelectorAll('.privacy-label-content .item > .el-table')) {
+        const headers = table.querySelectorAll('.el-table__header thead th:not(.gutter)');
+        if (headers.length !== 4 && headers.length !== 5) continue;
+        const labels = Array.from(headers, readColumnLabel);
+        table.setAttribute('data-agc-card-table', 'privacy');
+        for (const row of table.querySelectorAll('.el-table__body .el-table__row')) {
+          if (row.cells.length !== labels.length) continue;
+          for (let i = 1; i <= 3; i++) {
+            const cell = row.cells[i];
+            const input = cell.querySelector('.el-input input:disabled');
+            cell.setAttribute('data-agc-card-label', labels[i]);
+            // Single-line inputs cannot wrap. Mirror only AGC's disabled display fields.
+            if (input) {
+              const value = input.value || input.title || input.closest('.el-input').title;
+              cell.setAttribute('data-agc-privacy-value', value);
+            } else if (i === 3 && !cell.textContent.trim() && !cell.querySelector('input, button, a')) {
+              cell.setAttribute('data-agc-privacy-value', '');
+            } else {
+              cell.removeAttribute('data-agc-privacy-value');
+            }
+          }
+        }
+      }
+    }
+
     function prepareCards(page) {
       if (!contentMobile.matches) return;
 
@@ -2655,12 +2849,38 @@
       });
     }
 
+    function prepareTemplateHints() {
+      // Leave the original desktop hint in Vue's DOM. Only the stacked layout changes direction.
+      for (const panel of contentDocument.querySelectorAll('.cs-flex-start-top > .ai-expansion')) {
+        const hint = panel.querySelector(':scope > p:first-child')?.textContent ?? '';
+        const stacked = hint.replace('左侧输入框', '上方输入框')
+          .replace('text box on the left', 'text box above')
+          .replace('текстового поля слева', 'текстового поля выше');
+        if (stacked !== hint) panel.setAttribute('data-agc-template-hint', stacked);
+        else panel.removeAttribute('data-agc-template-hint');
+      }
+    }
+
     function syncContentRoute() {
       const route = contentWindow.location.hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, '').toLowerCase();
       const dashboard = /^\/home(?:\/|$)/i.test(route) && contentDocument.querySelector(developerDashboard);
       if (!dashboard || !contentMobile.matches) syncDeveloperAppFlow(null);
 
-      const group = route === '/distribute/appversion/harmony' && contentMobile.matches
+      const mobileVersion = route === '/distribute/appversion/harmony' && contentMobile.matches;
+      if (mobileVersion || (route === '/distribute/appinfo/harmony' && contentMobile.matches)) prepareTemplateHints();
+      const section = mobileVersion ? contentDocument.getElementById('privacy-label-auto') : null;
+      if (privacySection !== section) {
+        privacyObserver.disconnect();
+        privacySection = section;
+        if (section) {
+          preparePrivacyCards();
+          privacyObserver.observe(section, {
+            childList: true, characterData: true, subtree: true, attributeFilter: ['value', 'title', 'disabled'],
+          });
+        }
+      }
+
+      const group = mobileVersion
         ? contentDocument.querySelector('.agc-fixed-layout-header .agc-page-header__right > div') : null;
       if (group !== releaseGroup) {
         actionObserver.disconnect();
