@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.14.0
+// @version      0.14.1
 // @description  仅在浏览器本地调整华为 AGC 页面布局，不收集、不上传用户数据。为手机适配导航、应用管理、版本提交、商店素材、测试、结算和退款等页面。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -1581,6 +1581,77 @@
 
       [data-agc-mobile-page="version-detail"] .version-content-item .text-tip {
         margin-inline-start: 0;
+      }
+
+      /* Keep the local time and help icon together, with the UTC equivalent below. */
+      [data-agc-mobile-page="version-detail"] #release-schedule-auto .el-form-item__content > .d-flex {
+        width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #release-schedule-auto .d-flex > :is(.el-radio-group, .el-date-editor, .icon-question, .ml-4) {
+        margin-inline: 0 !important;
+      }
+
+      [data-agc-mobile-page="version-detail"] #release-schedule-auto .d-flex > :is(.el-radio-group, span.ml-4) {
+        flex-basis: 100%;
+      }
+
+      [data-agc-mobile-page="version-detail"] #release-schedule-auto .d-flex > span.ml-4:empty {
+        display: none;
+      }
+
+      [data-agc-mobile-page="version-detail"] #release-schedule-auto .d-flex > .el-date-editor {
+        flex: 1 1 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] :is(#release-schedule-auto, #recordal-info-auto) .el-radio-group {
+        max-width: 100%;
+        gap: 4px 16px;
+      }
+
+      [data-agc-mobile-page="version-detail"] :is(#release-schedule-auto, #recordal-info-auto) .el-radio {
+        max-width: 100%;
+        height: auto;
+        min-height: 36px;
+        margin-right: 0;
+        white-space: normal;
+        line-height: 1.4;
+      }
+
+      /* The filing form wraps 480px inputs in unbounded flex items. */
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto .el-form-item__content > div:not(.el-radio-group),
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto .el-input {
+        width: 100%;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto .number-label .flex-start {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto .flex-center:has(> .hide-icon) .el-input__wrapper {
+        padding-right: 36px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto .verify-box {
+        height: auto;
+        margin-left: 0 !important;
+      }
+
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto .verify-box > .cs-flex-start-center {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #recordal-info-auto :is(.el-form-item__tips, .verify-box .text-tip) {
+        display: block;
+        line-height: 1.5;
+        white-space: normal;
       }
 
       [data-agc-mobile-page="version-detail"] #app-package-auto [data-agc-card-table] td[data-agc-card-field="file"] {
