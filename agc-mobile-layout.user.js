@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.14.2
+// @version      0.14.3
 // @description  仅在浏览器本地调整华为 AGC 页面布局，不收集、不上传用户数据。为手机适配导航、应用管理、版本提交、商店素材、测试、结算和退款等页面。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
@@ -1587,6 +1587,156 @@
         margin-inline-start: 0;
       }
 
+      /* Put the agreement service link below the selector, including the multi-select. */
+      [data-agc-mobile-page="version-detail"] #user-agreement-auto .el-form-item__content > div:has(.input-url) {
+        width: 100%;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] :is(#privacy-policy-auto, #user-agreement-auto)
+        .cs-flex-start-center:has(> .input-url) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      [data-agc-mobile-page="version-detail"] :is(#privacy-policy-auto, #user-agreement-auto)
+        .cs-flex-start-center > .input-url {
+        width: 100%;
+      }
+
+      [data-agc-mobile-page="version-detail"] :is(#privacy-policy-auto, #user-agreement-auto)
+        .input-url + .ml-2 {
+        margin-left: 0 !important;
+        white-space: normal;
+      }
+
+      [data-agc-mobile-page="version-detail"] #user-agreement-auto :is(.el-select__selected-item, .el-tag, .el-tag__content) {
+        min-width: 0;
+        max-width: 100%;
+        height: auto;
+      }
+
+      [data-agc-mobile-page="version-detail"] #user-agreement-auto :is(.el-select__tags-text, .cs-text-ellipsis) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+
+      [data-agc-mobile-page="version-detail"] #privacy-policy-auto #hiddenPriPolicy {
+        margin-left: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #privacy-policy-auto div:has(> .input-url + .icon-question) {
+        display: flex;
+        align-items: center;
+      }
+
+      [data-agc-mobile-page="version-detail"] #privacy-policy-auto .el-input.input-url {
+        width: 100%;
+        margin-right: 0 !important;
+      }
+
+      /* Keep AGC's area navigation and checkboxes intact. Only the selected area's
+         countries are rendered, so let that list grow with the page. */
+      [data-agc-mobile-page="version-detail"] #country-list-auto :is(.country-list, .country-list > .content > .d-flex, .d-flex:has(> .read-only-country-area)) {
+        flex-direction: column;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto :is(.country-list > .content, .list-country) {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list :is(.left, .right) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+        width: auto;
+        height: auto;
+        flex: none;
+        overflow: visible;
+        padding: 4px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .left {
+        border-right: 0;
+        border-bottom: 1px solid #e2e7ec;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .area-wrap {
+        padding: 0 6px 0 0;
+        min-height: 44px;
+        border-radius: 6px;
+      }
+
+      @media (max-width: 420px) {
+        [data-agc-mobile-page="version-detail"] #country-list-auto .area-wrap:last-child:nth-child(odd) {
+          grid-column: 1 / -1;
+        }
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .area-wrap.selected {
+        background: #eaf4ff;
+        box-shadow: inset 0 0 0 1px #90c5ff;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .area-checkbox {
+        padding: 0 8px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .el-checkbox {
+        min-height: 40px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .header .el-button {
+        min-height: 32px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-list .country-checkbox {
+        display: flex;
+        min-width: 0;
+        padding: 4px 8px;
+        box-sizing: border-box;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-checkbox .el-checkbox__label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-checkbox .country-label,
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-checkbox [class$="-circle"] {
+        margin-right: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .country-checkbox [class$="-circle"] {
+        flex-shrink: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto :is(.contracting-entity, .delete-tips-area) {
+        margin: 10px 0 0;
+        line-height: 1.6;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .contracting-entity ul {
+        padding: 0;
+        margin: 0;
+      }
+
+      [data-agc-mobile-page="version-detail"] #country-list-auto .el-checkbox {
+        height: auto;
+        margin-right: 0;
+        white-space: normal;
+      }
+
+      [data-agc-mobile-page="version-detail"] :is(#country-list-auto, #privacy-policy-auto) :is(.el-radio__label, .el-checkbox__label) {
+        min-width: 0;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+      }
+
       /* The release notes editor and its optional template/copy panel share a desktop row. */
       ${featureRow} {
         flex-direction: column;
@@ -1702,12 +1852,12 @@
         flex: 1 1 0;
       }
 
-      [data-agc-mobile-page="version-detail"] :is(#release-schedule-auto, #recordal-info-auto) .el-radio-group {
+      [data-agc-mobile-page="version-detail"] :is(#release-schedule-auto, #recordal-info-auto, #privacy-policy-auto, #country-list-auto) .el-radio-group {
         max-width: 100%;
         gap: 4px 16px;
       }
 
-      [data-agc-mobile-page="version-detail"] :is(#release-schedule-auto, #recordal-info-auto) .el-radio {
+      [data-agc-mobile-page="version-detail"] :is(#release-schedule-auto, #recordal-info-auto, #privacy-policy-auto, #country-list-auto) .el-radio {
         max-width: 100%;
         height: auto;
         min-height: 36px;
