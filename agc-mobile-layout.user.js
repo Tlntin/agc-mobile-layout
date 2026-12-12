@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         华为 AGC 移动端布局
 // @namespace    agc-mobile-layout
-// @version      0.13.13
-// @description  为 HarmonyOS 开发者中心的顶部导航、开发者总览、应用导航、应用管理基础信息、测试版本列表、测试用户、软件包管理、收益结算、退款管理、数据总览、协议服务、应用信息和版本信息适配窄屏。
+// @version      0.14.0
+// @description  仅在浏览器本地调整华为 AGC 页面布局，不收集、不上传用户数据。为手机适配导航、应用管理、版本提交、商店素材、测试、结算和退款等页面。
 // @match        https://developer.huawei.com/consumer/cn/hdc-console*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/agc/amp/*
 // @match        https://developer.huawei.com/consumer/cn/service/josp/contentmp/VersionManagement/*
@@ -1439,6 +1439,84 @@
         overflow-wrap: anywhere;
       }
 
+      /* Keep the native controls inline when the viewport is too short for a bottom bar. */
+      @media (min-height: 320px) {
+        [data-agc-mobile-page="version-detail"] .agc-page-header__right :is(.el-button, .smart-pre-check-btn-wrapper)[hidden] {
+          display: none !important;
+        }
+
+        [data-agc-mobile-page="version-detail"]:has([data-agc-release-action]) {
+          --agc-action-height: 48px;
+          --agc-review-bar-height: calc(var(--agc-action-height) + 24px + env(safe-area-inset-bottom, 0px));
+          scroll-padding-bottom: var(--agc-review-bar-height);
+        }
+
+        [data-agc-mobile-page="version-detail"] .agc-fixed-layout:has([data-agc-release-action]) {
+          padding-bottom: var(--agc-review-bar-height);
+        }
+
+        [data-agc-mobile-page="version-detail"] .agc-page-header__right:has([data-agc-release-action])::before {
+          content: "";
+          position: fixed;
+          inset: auto 0 0;
+          z-index: 98;
+          height: var(--agc-review-bar-height);
+          background: #fff;
+          box-shadow: 0 -2px 10px rgb(0 0 0 / 10%);
+        }
+
+        [data-agc-mobile-page="version-detail"] .agc-page-header__right:has([data-agc-release-action]) [data-agc-release-action] {
+          position: fixed;
+          left: var(--agc-action-left);
+          bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+          z-index: 99;
+          margin: 0 !important;
+          width: var(--agc-action-width);
+          height: var(--agc-action-height);
+        }
+
+        [data-agc-mobile-page="version-detail"] .agc-page-header__right [data-agc-release-action] > .el-button {
+          width: 100%;
+        }
+
+        [data-agc-mobile-page="version-detail"] .agc-page-header__right :is(.el-button[data-agc-release-action], [data-agc-release-action] > .el-button) {
+          min-width: 0 !important;
+          height: var(--agc-action-height);
+          box-sizing: border-box;
+          padding: 0 4px;
+          font-size: 14px;
+          line-height: 17px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          transition-property: background-color, border-color, color;
+        }
+
+        [data-agc-mobile-page="version-detail"] .agc-page-header__right .el-button[data-agc-release-action="submit"] {
+          font-size: 16px;
+        }
+
+        /* Give long translations two columns and a full-width submit button. */
+        @media (max-width: 420px) {
+          [data-agc-mobile-page="version-detail"]:has([data-agc-release-wrap]) {
+            --agc-review-bar-height: calc(128px + env(safe-area-inset-bottom, 0px));
+          }
+
+          [data-agc-mobile-page="version-detail"] .agc-page-header__right [data-agc-release-wrap] [data-agc-release-action] {
+            left: 12px;
+            width: calc(100% - 24px);
+          }
+
+          [data-agc-mobile-page="version-detail"] .agc-page-header__right [data-agc-release-wrap] [data-agc-release-action]:not([data-agc-release-action="submit"]) {
+            width: calc(50% - 16px);
+            bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+          }
+
+          [data-agc-mobile-page="version-detail"] .agc-page-header__right [data-agc-release-wrap] [data-agc-release-action="check"] {
+            left: calc(50% + 4px);
+          }
+        }
+      }
+
       [data-agc-mobile-page="version-detail"] .version-content-item {
         padding-block: 16px;
       }
@@ -2454,10 +2532,70 @@
       return true;
     }
 
+    let releaseGroup = null;
+    const actionObserver = new MutationObserver(prepareReleaseActions);
+
+    function prepareReleaseActions() {
+      // Keep Vue's buttons and the pre-check tooltip wrapper in place. The same group
+      // can contain unrelated actions (including Delete) that must stay in the header.
+      actionObserver.disconnect();
+      const actions = [];
+      for (const item of releaseGroup.children) {
+        const button = item.matches('.smart-pre-check-btn-wrapper') ? item.querySelector(':scope > button.el-button') : item;
+        const label = button?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+        let role;
+        if (button?.matches('button.el-button') && !item.hidden && !button.hidden &&
+          item.style.display !== 'none' && button.style.display !== 'none') {
+          if (/^(保存草稿|Save Draft|Сохранить черновик)$/i.test(label)) role = 'save';
+          else if (/^(智能预检|Smart Pre-Check|Умная предпроверка)$/i.test(label)) role = 'check';
+          else if (button.matches('.el-button--primary') && /^(提交审核|Submit|Отправить)$/i.test(label)) role = 'submit';
+        }
+        if (!role) {
+          if (!item.hasAttribute('data-agc-release-action')) continue;
+          item.removeAttribute('data-agc-release-action');
+          item.style.removeProperty('--agc-action-left');
+          item.style.removeProperty('--agc-action-width');
+          continue;
+        }
+        item.setAttribute('data-agc-release-action', role);
+        const gap = actions.length === 0 ? 0 : (role === 'submit' ? 12 : 8);
+        actions.push({ item, label, weight: role === 'submit' ? 4 : 3, gap });
+      }
+
+      releaseGroup.toggleAttribute('data-agc-release-wrap', actions.length === 3 &&
+        actions.some(({ label }) => label.length > 15));
+
+      // Split the space left after the two 12px margins and gaps in a 3:3:4 ratio.
+      const reserved = actions.reduce((sum, action) => sum + action.gap, 24);
+      const total = actions.reduce((sum, action) => sum + action.weight, 0);
+      const share = weight => '(100% - ' + reserved + 'px) * ' + weight + ' / ' + total;
+      let offset = 12;
+      let used = 0;
+      for (const { item, weight, gap } of actions) {
+        offset += gap;
+        item.style.setProperty('--agc-action-left', 'calc(' + offset + 'px + ' + share(used) + ')');
+        item.style.setProperty('--agc-action-width', 'calc(' + share(weight) + ')');
+        used += weight;
+      }
+
+      // Observe only the action group, after setting our own inline CSS variables.
+      actionObserver.observe(releaseGroup, {
+        childList: true, characterData: true, subtree: true, attributeFilter: ['hidden', 'style', 'class'],
+      });
+    }
+
     function syncContentRoute() {
       const route = contentWindow.location.hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, '').toLowerCase();
       const dashboard = /^\/home(?:\/|$)/i.test(route) && contentDocument.querySelector(developerDashboard);
       if (!dashboard || !contentMobile.matches) syncDeveloperAppFlow(null);
+
+      const group = route === '/distribute/appversion/harmony' && contentMobile.matches
+        ? contentDocument.querySelector('.agc-fixed-layout-header .agc-page-header__right > div') : null;
+      if (group !== releaseGroup) {
+        actionObserver.disconnect();
+        releaseGroup = group;
+        if (group) prepareReleaseActions();
+      }
 
       if (route === '/distribute/apptest/versionlist') {
         html.setAttribute('data-agc-mobile-page', 'test-list');
